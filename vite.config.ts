@@ -17,6 +17,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       manifest: {
+        id: '/',
         name: 'ConvoyPass',
         short_name: 'ConvoyPass',
         description: 'Contractor vehicle gate passes',

@@ -5,6 +5,18 @@
 export const strings = {
   app: { name: 'ConvoyPass', tagline: 'Contractor vehicle gate passes' },
 
+  install: {
+    button: 'Install app',
+    installed: 'ConvoyPass is installed. Open it from your home screen.',
+    cardTitle: 'Install ConvoyPass on this device',
+    cardBody: 'Opens from your home screen, full screen, like an app. No app store needed.',
+    helpTitle: 'Install ConvoyPass',
+    helpIntro: 'Add ConvoyPass to your home screen. It opens full screen like an app and updates by itself.',
+    ios: ['In Safari, tap the Share button.', 'Choose “Add to Home Screen”.', 'Tap “Add”. Open ConvoyPass from your Home Screen.'],
+    android: ['In Chrome, tap the ⋮ menu (top right).', 'Tap “Install app” or “Add to Home screen”.', 'Tap “Install”. Open ConvoyPass from your home screen.'],
+    desktop: ['In Chrome or Edge, click the install icon at the right end of the address bar.', 'Or open the ⋮ menu and choose “Cast, save and share” > “Install page as app”.'],
+    manualNote: 'Don’t see it? Use Chrome, and make sure you are on the real ConvoyPass address (https).',
+  },
   common: {
     monthsShort: 'months',
     save: 'Save',
