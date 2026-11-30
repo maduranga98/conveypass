@@ -12,7 +12,9 @@ import {
   permitExpiry,
   PERMIT_NUMBER_MAX,
   PERMIT_NUMBER_MIN,
+  qualificationDueOk,
   qualificationExpiry,
+  qualificationValidMonths,
   type PermitRecord,
   type QualificationRecords,
 } from './requirementLogic.js'
@@ -30,21 +32,25 @@ async function loadDriver(deps: Deps, tenantId: string, uid: string): Promise<{ 
 }
 
 /**
- * `recordQualification({ driverId, typeId, completedOn })`: Admin or Officer records that a driver completed a training.
- * The server adds one year; recording again replaces the earlier record (a renewal). The date cannot be in the future.
+ * `recordQualification({ driverId, typeId, completedOn, expiresOn? })`: Admin or Officer records that a driver completed a
+ * training. The due date is `expiresOn` when given (after the completion day, at most ten years on), else the completion
+ * day plus the type's validity (default 12 months). Recording again replaces the earlier record (a renewal). The
+ * completion date cannot be in the future.
  */
 export async function recordQualification(deps: Deps, caller: Caller, raw: unknown): Promise<{ expiresOn: string }> {
   const input = parse(recordQualificationSchema, raw)
   if (!can(caller.role, 'qualification.record')) throw fail('permission-denied', 'forbidden', 'You are not allowed to do that')
   const actor = await requireActiveCaller(deps, caller)
   const ctx = await eligibilityContext(deps, caller.tenantId)
-  if (!effectiveQualificationTypes(ctx.tenant?.qualificationTypes).some((t) => t.id === input.typeId)) {
-    throw fail('invalid-argument', 'qualification-unknown', 'Unknown qualification')
-  }
+  const type = effectiveQualificationTypes(ctx.tenant?.qualificationTypes).find((t) => t.id === input.typeId)
+  if (!type) throw fail('invalid-argument', 'qualification-unknown', 'Unknown qualification')
   if (daysUntil(input.completedOn, ctx.today) > 0) throw fail('invalid-argument', 'date-future', 'The date cannot be in the future')
+  if (input.expiresOn !== undefined && !qualificationDueOk(input.completedOn, input.expiresOn)) {
+    throw fail('invalid-argument', 'qualification-due-invalid', 'The due date must be after the completion date')
+  }
 
   const { doc, backfill } = await loadDriver(deps, caller.tenantId, input.driverId)
-  const expiresOn = qualificationExpiry(input.completedOn)
+  const expiresOn = input.expiresOn ?? qualificationExpiry(input.completedOn, qualificationValidMonths(type))
   const qualifications: QualificationRecords = {
     ...(doc?.qualifications ?? {}),
     [input.typeId]: { completedOn: input.completedOn, expiresOn, recordedByUid: caller.uid, recordedByName: actor.name, recordedAt: deps.now() * 1000 },

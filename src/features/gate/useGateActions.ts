@@ -6,7 +6,7 @@ import { newRequestId } from '@/lib/requestId'
 import { strings } from '@/lib/strings'
 import { enqueueGate } from './gateQueue'
 import { errorReason, gateErrorMessage, isRetryable } from './gateErrors'
-import type { CheckInVisitResult } from '@/types/visits'
+import type { CheckInVisitResult, CheckOutVisitResult } from '@/types/visits'
 import type { NewQueueItem } from './offlineQueue'
 
 export type ActionOutcome<T = undefined> =
@@ -150,13 +150,16 @@ export function useCheckOutVisit() {
   const { uid } = useSession()
   const { run, pending, busy } = useGateAction()
   const go = useCallback(
-    (target: VehicleRef, visitId: string, requestId: string): Promise<ActionOutcome> => {
+    (target: VehicleRef, visitId: string, requestId: string): Promise<ActionOutcome<CheckOutVisitResult>> => {
       if (busy.current) return Promise.resolve({ kind: 'ignored' })
       const payload = { visitId, requestId }
-      return run(
-        async () => ({ atMs: (await checkOutVisit(payload)).at }),
+      return run<CheckOutVisitResult>(
+        async () => {
+          const data = await checkOutVisit(payload)
+          return { atMs: data.at, data }
+        },
         (id, capturedAt) =>
-          saveOffline(
+          saveOffline<CheckOutVisitResult>(
             uid,
             { type: 'checkOutVisit', requestId: id, payload, capturedAtISO: capturedAt, plateNo: target.plateNo, vehicleId: target.vehicleId, createdAt: Date.now() },
             Date.parse(capturedAt),

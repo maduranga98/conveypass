@@ -1,4 +1,4 @@
-import { Check, PackageCheck, PackageX, Search } from 'lucide-react'
+import { Check, ChevronDown, PackageCheck, PackageX, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -8,12 +8,13 @@ import { Modal } from '@/components/ui/Modal'
 import { NotificationBanner } from '@/components/ui/NotificationBanner'
 import { ListSkeleton } from '@/components/ui/Skeleton'
 import { useSession } from '@/features/auth/useAuth'
+import { useTenant } from '@/features/passes/queries'
 import { dismissQueued, pendingUnloadingVisitIds, useOfflineQueue } from '@/features/gate/gateQueue'
 import { useLogUnloading } from '@/features/gate/useGateActions'
 import { useNow } from '@/features/passes/useToday'
 import { cn } from '@/lib/cn'
 import { strings } from '@/lib/strings'
-import { UNLOAD_LOCATION_MAX, UNLOAD_LOCATION_MIN } from '@/lib/visitLogic'
+import { cleanUnloadLocation, UNLOAD_LOCATION_MAX, UNLOAD_LOCATION_MIN, unloadLocationsOf } from '@/lib/visitLogic'
 import type { WithId } from '@/types'
 import type { Visit } from '@/types/visits'
 import { matchesVisit, recentLocations } from './filters'
@@ -34,7 +35,10 @@ export default function UnloadingPage() {
   const [pick, setPick] = useState<WithId<Visit> | null>(null)
   const shown = useMemo(() => active.items.filter((v) => matchesVisit(v, q)), [active.items, q])
   const places = useMemo(() => recentLocations(active.items), [active.items])
-  const { uid } = useSession()
+  const { uid, claims } = useSession()
+  const tenant = useTenant(claims.tenantId)
+  // The company's named places (Settings > Gate). The live tenant listener keeps them in memory, so they work offline too.
+  const listed = useMemo(() => unloadLocationsOf(tenant.data), [tenant.data])
   const queued = useOfflineQueue(uid)
   const unloadingItems = queued.filter((i) => i.type === 'logUnloading')
   const waiting = unloadingItems.filter((i) => i.status === 'waiting')
@@ -112,29 +116,42 @@ export default function UnloadingPage() {
         </ul>
       )}
 
-      <UnloadSheet visit={pick} places={places} onClose={() => setPick(null)} />
+      <UnloadSheet visit={pick} listed={listed} places={places} onClose={() => setPick(null)} />
     </div>
   )
 }
 
-function UnloadSheet({ visit, places, onClose }: { visit: WithId<Visit> | null; places: string[]; onClose: () => void }) {
+interface SheetProps {
+  /** The company's named places, for the dropdown. Empty = none set: the officer types the place. */
+  listed: string[]
+  /** Places logged recently on site, offered as quick picks when typing. */
+  places: string[]
+  onClose: () => void
+}
+
+function UnloadSheet({ visit, ...rest }: SheetProps & { visit: WithId<Visit> | null }) {
   // Remount per visit so the form starts from what was already logged.
   return (
-    <Modal open={visit !== null} onClose={onClose} title={t.sheetTitle} variant="sheet">
-      {visit && <UnloadForm key={visit.id} visit={visit} places={places} onClose={onClose} />}
+    <Modal open={visit !== null} onClose={rest.onClose} title={t.sheetTitle} variant="sheet">
+      {visit && <UnloadForm key={visit.id} visit={visit} {...rest} />}
     </Modal>
   )
 }
 
-function UnloadForm({ visit, places, onClose }: { visit: WithId<Visit>; places: string[]; onClose: () => void }) {
+const OTHER = '__other__'
+
+function UnloadForm({ visit, listed, places, onClose }: SheetProps & { visit: WithId<Visit> }) {
   const queryClient = useQueryClient()
   const { logUnloading } = useLogUnloading()
   const [unloaded, setUnloaded] = useState<boolean | null>(visit.unloadingCheck?.unloaded ?? null)
   const [place, setPlace] = useState(visit.unloadingCheck?.unloadLocation ?? '')
+  // Typing by hand: when the company has no list, or the place already logged is not on it.
+  const [typing, setTyping] = useState(() => listed.length === 0 || (place !== '' && !listed.some((p) => p.toLowerCase() === place.toLowerCase())))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const quickPicks = useMemo(() => places.filter((p) => !listed.some((l) => l.toLowerCase() === p.toLowerCase())), [places, listed])
 
-  const trimmed = place.trim().replace(/\s+/g, ' ')
+  const trimmed = cleanUnloadLocation(place)
   const placeOk = trimmed.length >= UNLOAD_LOCATION_MIN && trimmed.length <= UNLOAD_LOCATION_MAX
   const canSave = unloaded === false || (unloaded === true && placeOk)
 
@@ -187,31 +204,69 @@ function UnloadForm({ visit, places, onClose }: { visit: WithId<Visit>; places: 
 
       {unloaded === true && (
         <div className="space-y-2">
-          <label htmlFor="unload-place" className="text-lg font-bold text-ink">{t.location}</label>
-          <input
-            id="unload-place"
-            value={place}
-            onChange={(e) => setPlace(e.target.value)}
-            maxLength={UNLOAD_LOCATION_MAX}
-            placeholder={t.locationHint}
-            autoComplete="off"
-            className="h-16 w-full rounded-2xl border-2 border-slate-300 bg-surface px-4 text-xl font-bold placeholder:text-base placeholder:font-medium focus-visible:border-brand focus-visible:outline-none"
-          />
-          {places.length > 0 && (
-            <div>
-              <p className="text-sm font-semibold text-slate-700">{t.recent}</p>
-              <ul className="mt-1 flex flex-wrap gap-2">
-                {places.map((p) => (
-                  <li key={p}>
-                    <button type="button" onClick={() => setPlace(p)} className="h-12 rounded-full border-2 border-slate-300 bg-surface px-4 text-base font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-                      {p}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {!typing ? (
+            <>
+              <label htmlFor="unload-pick" className="text-lg font-bold text-ink">{t.location}</label>
+              <div className="relative">
+                <select
+                  id="unload-pick"
+                  value={listed.find((p) => p.toLowerCase() === place.toLowerCase()) ?? ''}
+                  onChange={(e) => {
+                    if (e.target.value === OTHER) {
+                      setTyping(true)
+                      setPlace('')
+                    } else setPlace(e.target.value)
+                  }}
+                  className="h-16 w-full appearance-none rounded-2xl border-2 border-slate-300 bg-surface pr-12 pl-4 text-xl font-bold text-ink focus-visible:border-brand focus-visible:outline-none"
+                >
+                  <option value="" disabled>{t.pickPlace}</option>
+                  {listed.map((p) => <option key={p} value={p}>{p}</option>)}
+                  <option value={OTHER}>{t.otherPlace}</option>
+                </select>
+                <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-6 -translate-y-1/2 text-slate-600" />
+              </div>
+            </>
+          ) : (
+            <>
+              <label htmlFor="unload-place" className="text-lg font-bold text-ink">{listed.length > 0 ? t.typePlace : t.location}</label>
+              <input
+                id="unload-place"
+                value={place}
+                onChange={(e) => setPlace(e.target.value)}
+                maxLength={UNLOAD_LOCATION_MAX}
+                placeholder={t.locationHint}
+                autoComplete="off"
+                className="h-16 w-full rounded-2xl border-2 border-slate-300 bg-surface px-4 text-xl font-bold placeholder:text-base placeholder:font-medium focus-visible:border-brand focus-visible:outline-none"
+              />
+              {quickPicks.length > 0 && (
+                <div>
+                  <p className="text-sm font-semibold text-slate-700">{t.recent}</p>
+                  <ul className="mt-1 flex flex-wrap gap-2">
+                    {quickPicks.map((p) => (
+                      <li key={p}>
+                        <button type="button" onClick={() => setPlace(p)} className="h-12 rounded-full border-2 border-slate-300 bg-surface px-4 text-base font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                          {p}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {listed.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTyping(false)
+                    setPlace('')
+                  }}
+                  className="h-12 text-base font-bold text-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  {t.backToList}
+                </button>
+              )}
+              {place.length > 0 && !placeOk && <p className="text-sm font-semibold text-danger-ink">{t.locationShort}</p>}
+            </>
           )}
-          {place.length > 0 && !placeOk && <p className="text-sm font-semibold text-danger-ink">{t.locationShort}</p>}
         </div>
       )}
 

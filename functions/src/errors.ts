@@ -92,6 +92,7 @@ export type Reason =
   | 'annual-inspection-invalid'
   | 'qualification-unknown'
   | 'date-future'
+  | 'qualification-due-invalid'
   | 'permit-invalid'
   | 'notes-required'
   | 'not-cleared'

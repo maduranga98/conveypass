@@ -11,6 +11,7 @@ import { matchesSearch, usePaged } from '@/features/shared/list'
 import { CapNotice, ShowMore } from '@/features/shared/ListStates'
 import { useContractorList, useDrivers } from '@/features/shared/queries'
 import { QualificationBadge } from './QualificationBadge'
+import { qualificationValidMonths } from '@/lib/requirementLogic'
 import { RecordQualificationDialog, type RecordTarget } from './RecordQualificationDialog'
 import { cellsOf, problemCount, useRequirementContext } from './model'
 
@@ -86,7 +87,7 @@ export default function QualificationsPage() {
                             variant="secondary"
                             size="sm"
                             aria-label={`${c.state === 'missing' ? t.record : t.renew}: ${c.type.name}, ${driver.name}`}
-                            onClick={() => setTarget({ driverId: driver.id, driverName: driver.name, typeId: c.type.id, typeName: c.type.name })}
+                            onClick={() => setTarget({ driverId: driver.id, driverName: driver.name, typeId: c.type.id, typeName: c.type.name, validMonths: qualificationValidMonths(c.type) })}
                           >
                             {c.state === 'missing' ? t.record : t.renew}
                           </Button>

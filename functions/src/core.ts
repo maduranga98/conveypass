@@ -239,6 +239,7 @@ export interface DataPort {
       dwellLimitHours?: number
       autoIssueGatePasses?: boolean
       qualificationTypes?: QualificationTypeDef[]
+      unloadLocations?: string[]
     },
     audit: AuditEntry,
   ): Promise<void>

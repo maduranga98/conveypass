@@ -7,7 +7,7 @@ const HOUR = 3_600_000
 describe('visit logic', () => {
   it('exports the same constants and behaves identically in the web and functions copies', () => {
     expect(Object.keys(web).sort()).toEqual(Object.keys(fn).sort())
-    for (const k of ['VISIT_STATUSES', 'DEFAULT_DWELL_LIMIT_HOURS', 'MIN_DWELL_LIMIT_HOURS', 'MAX_DWELL_LIMIT_HOURS', 'UNLOAD_LOCATION_MIN', 'UNLOAD_LOCATION_MAX', 'SUMMARY_METRICS', 'SUMMARY_BY_ROLE'] as const) {
+    for (const k of ['VISIT_STATUSES', 'DEFAULT_DWELL_LIMIT_HOURS', 'MIN_DWELL_LIMIT_HOURS', 'MAX_DWELL_LIMIT_HOURS', 'UNLOAD_LOCATION_MIN', 'UNLOAD_LOCATION_MAX', 'MAX_UNLOAD_LOCATIONS', 'SUMMARY_METRICS', 'SUMMARY_BY_ROLE'] as const) {
       expect(web[k]).toEqual(fn[k])
     }
     for (const h of [undefined, 0, 1, 16, 24, 72, 73, 1.5, Number.NaN]) {
@@ -19,6 +19,11 @@ describe('visit logic', () => {
         expect(web.isDwellExceeded({ status, checkInAt: 0 }, now, 16)).toBe(fn.isDwellExceeded({ status, checkInAt: 0 }, now, 16))
       }
     }
+    for (const list of [[], ['Bay 1', 'Store'], ['Bay 1', 'bay 1'], ['B'], ['  Bay   2 ', 'Store']]) {
+      expect(web.unloadLocationsOk(list)).toBe(fn.unloadLocationsOk(list))
+      expect(web.unloadLocationsOf({ unloadLocations: list })).toEqual(fn.unloadLocationsOf({ unloadLocations: list }))
+    }
+    expect(web.cleanUnloadLocation('  Bay   2 ')).toBe(fn.cleanUnloadLocation('  Bay   2 '))
     for (const role of ['admin', 'officer', 'supervisor', 'safety', 'security', 'yard', 'driver']) {
       expect(web.summaryMetricsFor(role)).toEqual(fn.summaryMetricsFor(role))
     }
@@ -48,5 +53,21 @@ describe('visit logic', () => {
 
   it('a driver gets no summary at all', () => {
     expect(web.summaryMetricsFor('driver')).toEqual([])
+  })
+})
+
+describe('unloading locations', () => {
+  it('accepts a clean list and refuses duplicates, short names and more than the maximum', () => {
+    expect(fn.unloadLocationsOk([])).toBe(true)
+    expect(fn.unloadLocationsOk(['Bay 1', 'Main store'])).toBe(true)
+    expect(fn.unloadLocationsOk(['Bay 1', ' bay  1 '])).toBe(false)
+    expect(fn.unloadLocationsOk(['B'])).toBe(false)
+    expect(fn.unloadLocationsOk(Array.from({ length: fn.MAX_UNLOAD_LOCATIONS + 1 }, (_, i) => `Bay ${i}`))).toBe(false)
+  })
+
+  it('reads the list from the tenant, or none', () => {
+    expect(fn.unloadLocationsOf(null)).toEqual([])
+    expect(fn.unloadLocationsOf({})).toEqual([])
+    expect(fn.unloadLocationsOf({ unloadLocations: ['Bay 1', ''] })).toEqual(['Bay 1'])
   })
 })

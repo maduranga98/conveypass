@@ -6,9 +6,10 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { ListSkeleton } from '@/components/ui/Skeleton'
 import { NotificationBanner } from '@/components/ui/NotificationBanner'
+import { useSession } from '@/features/auth/useAuth'
+import { pendingMovements, useOfflineQueue } from '@/features/gate/gateQueue'
+import { useCheckOutVisit } from '@/features/gate/useGateActions'
 import { useNow } from '@/features/passes/useToday'
-import { checkOutVisit } from '@/lib/api'
-import { apiErrorMessage } from '@/lib/errors'
 import { newRequestId } from '@/lib/requestId'
 import { strings } from '@/lib/strings'
 import type { WithId } from '@/types'
@@ -33,7 +34,9 @@ export default function CheckOutPage() {
   const [q, setQ] = useState('')
   const [scanning, setScanning] = useState(false)
   const [pick, setPick] = useState<WithId<Visit> | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { uid } = useSession()
+  const queued = useOfflineQueue(uid)
+  const { checkOut, pending: busy } = useCheckOutVisit()
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ text: string; warn: string | null } | null>(null)
   // One request id per confirmation: a retry of the same tap is the same request.
@@ -59,20 +62,19 @@ export default function CheckOutPage() {
     }
   }
 
+  // Offline (or a dropped connection) the check-out goes to the same queue as the gate screen, with the same request id.
   const confirm = async () => {
     if (!pick) return
-    setBusy(true)
     setError(null)
-    try {
-      const res = await checkOutVisit({ visitId: pick.id, requestId: requestId.current ?? newRequestId() })
-      setNotice({ text: t.done(pick.plateNo), warn: res.unloadingMissing ? t.doneMissing : null })
-      setPick(null)
+    const o = await checkOut({ vehicleId: pick.vehicleId, plateNo: pick.plateNo }, pick.id, requestId.current ?? newRequestId())
+    if (o.kind === 'ignored') return
+    if (o.kind === 'error') return setError(o.message)
+    if (o.kind === 'offline') setNotice({ text: t.done(pick.plateNo), warn: t.savedOffline })
+    else {
+      setNotice({ text: t.done(pick.plateNo), warn: o.data?.unloadingMissing ? t.doneMissing : null })
       void queryClient.invalidateQueries({ queryKey: ['dailySummary'] })
-    } catch (e) {
-      setError(apiErrorMessage(e))
-    } finally {
-      setBusy(false)
     }
+    setPick(null)
   }
 
   return (
@@ -140,6 +142,9 @@ export default function CheckOutPage() {
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <UnloadChip visit={v} />
+                    {pendingMovements(queued, v.vehicleId).some((i) => i.type === 'checkOutVisit') && (
+                      <span className="inline-flex items-center rounded-full bg-accent px-2.5 py-1 text-sm font-extrabold text-ink">{strings.visits.yard.pendingSync}</span>
+                    )}
                     {v.dwellWarning && <DwellChip />}
                   </span>
                 </button>

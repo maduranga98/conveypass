@@ -1,4 +1,4 @@
-import { MAX_QUALIFICATION_TYPES, QUALIFICATION_NAME_MAX, QUALIFICATION_NAME_MIN } from '@/lib/requirementLogic'
+import { MAX_QUALIFICATION_TYPES, QUALIFICATION_NAME_MAX, QUALIFICATION_NAME_MIN, validMonthsOk } from '@/lib/requirementLogic'
 import { MAX_EXPIRY_WARNING_DAYS, MIN_EXPIRY_WARNING_DAYS } from '@/lib/expiry'
 import { MAX_VEHICLE_TYPES, VEHICLE_TYPE_NAME_MAX, VEHICLE_TYPE_NAME_MIN } from '@/lib/vehicleTypes'
 import { SLA_MAX, SLA_MIN, type SlaSettings } from '@/lib/defaultSla'
@@ -42,9 +42,9 @@ export const expiryDaysOk = (n: number): boolean => Number.isInteger(n) && n >= 
 export const qualificationNameOk = (name: string): boolean =>
   name.trim().length >= QUALIFICATION_NAME_MIN && name.trim().length <= QUALIFICATION_NAME_MAX
 
-export const qualificationTypesOk = (items: readonly { name: string }[]): boolean =>
+export const qualificationTypesOk = (items: readonly { name: string; validMonths?: number }[]): boolean =>
   items.length <= MAX_QUALIFICATION_TYPES &&
-  items.every((i) => qualificationNameOk(i.name)) &&
+  items.every((i) => qualificationNameOk(i.name) && (i.validMonths === undefined || validMonthsOk(i.validMonths))) &&
   new Set(items.map((i) => i.name.trim().toLowerCase())).size === items.length
 
 /** Ids are generated once when an item is added and never edited: drivers keep their records under the id. */

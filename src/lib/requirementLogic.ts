@@ -10,6 +10,8 @@ import { daysUntil, isExpiryDate } from './expiry'
 export interface QualificationTypeDef {
   id: string
   name: string
+  /** How long one completion stays valid, in months (1-60). Absent = `QUALIFICATION_VALID_MONTHS` (12). */
+  validMonths?: number
 }
 
 export const QUALIFICATION_ID_PATTERN = /^[a-z0-9_]{2,40}$/
@@ -17,6 +19,10 @@ export const QUALIFICATION_NAME_MIN = 2
 export const QUALIFICATION_NAME_MAX = 60
 export const MAX_QUALIFICATION_TYPES = 12
 export const QUALIFICATION_VALID_MONTHS = 12
+export const MIN_QUALIFICATION_VALID_MONTHS = 1
+export const MAX_QUALIFICATION_VALID_MONTHS = 60
+/** A due date typed by hand may be at most this far after the completion day. */
+export const MAX_QUALIFICATION_DUE_MONTHS = 120
 
 /** Used until the company saves its own list (and by `provisionTenant`). Ids never change. */
 export const DEFAULT_QUALIFICATION_TYPES: readonly QualificationTypeDef[] = [
@@ -27,7 +33,17 @@ export const DEFAULT_QUALIFICATION_TYPES: readonly QualificationTypeDef[] = [
 
 /** The configured list, or the defaults when the tenant never saved one. An explicitly empty list is respected. */
 export const effectiveQualificationTypes = (stored: readonly QualificationTypeDef[] | undefined): QualificationTypeDef[] =>
-  (stored ?? DEFAULT_QUALIFICATION_TYPES).map((t) => ({ id: t.id, name: t.name }))
+  (stored ?? DEFAULT_QUALIFICATION_TYPES).map((t) => ({ id: t.id, name: t.name, ...(validMonthsOk(t.validMonths) ? { validMonths: t.validMonths } : {}) }))
+
+/** True for a whole number of months the company may set as a qualification's validity. */
+export const validMonthsOk = (months: unknown): months is number =>
+  typeof months === 'number' && Number.isInteger(months) && months >= MIN_QUALIFICATION_VALID_MONTHS && months <= MAX_QUALIFICATION_VALID_MONTHS
+
+/** Months one completion of this type stays valid: the company's setting, else 12. */
+export function qualificationValidMonths(type: Pick<QualificationTypeDef, 'validMonths'> | null | undefined): number {
+  const months = type?.validMonths
+  return validMonthsOk(months) ? months : QUALIFICATION_VALID_MONTHS
+}
 
 /** What the Admin or Officer recorded for one driver and one type. Re-recording replaces it. */
 export interface QualificationRecord {
@@ -54,7 +70,12 @@ export function addMonths(iso: string, months: number): string {
   return `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
-export const qualificationExpiry = (completedOn: string): string => addMonths(completedOn, QUALIFICATION_VALID_MONTHS)
+/** The default due date: the completion day plus the type's validity (12 months unless the company set another). */
+export const qualificationExpiry = (completedOn: string, months: number = QUALIFICATION_VALID_MONTHS): string => addMonths(completedOn, months)
+
+/** A due date set by hand: a real date after the completion day and at most ten years after it. */
+export const qualificationDueOk = (completedOn: string, expiresOn: string): boolean =>
+  isExpiryDate(completedOn) && isExpiryDate(expiresOn) && expiresOn > completedOn && expiresOn <= addMonths(completedOn, MAX_QUALIFICATION_DUE_MONTHS)
 
 export type QualificationState = 'valid' | 'expiringSoon' | 'expired' | 'missing'
 

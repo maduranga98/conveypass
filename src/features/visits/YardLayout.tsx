@@ -1,9 +1,12 @@
-import { ChartNoAxesColumn, LogOut, UserRound } from 'lucide-react'
+import { ChartNoAxesColumn, LogOut, UserRound, Wifi, WifiOff } from 'lucide-react'
+import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useAuth, useSession } from '@/features/auth/useAuth'
-import { useQueueSync } from '@/features/gate/gateQueue'
+import { useOfflineQueue, useQueueSync } from '@/features/gate/gateQueue'
+import { useOnline } from '@/features/passes/useOnline'
 import { cn } from '@/lib/cn'
 import { strings } from '@/lib/strings'
 
@@ -17,6 +20,11 @@ export default function YardLayout() {
   // The same offline queue loop as the security screens: on start, on `online`, every 30 s while items wait.
   useQueueSync(uid)
   const { signOut } = useAuth()
+  const online = useOnline()
+  const queued = useOfflineQueue(uid)
+  const [confirmOut, setConfirmOut] = useState(false)
+  // Saved answers belong to this account: signing out first would leave them unsent until the same officer signs in again.
+  const leave = () => (queued.length > 0 ? setConfirmOut(true) : void signOut())
   return (
     <div className="min-h-dvh bg-slate-50">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-surface">
@@ -28,6 +36,13 @@ export default function YardLayout() {
               <span className="block truncate text-xs text-slate-700">{profile.name}</span>
             </span>
           </span>
+          <span
+            role="status"
+            className={cn('inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-bold', online ? 'bg-success-soft text-success-strong' : 'bg-brand text-on-solid')}
+          >
+            {online ? <Wifi aria-hidden className="size-4" /> : <WifiOff aria-hidden className="size-4" />}
+            <span className="sr-only min-[440px]:not-sr-only">{online ? strings.gate.online : strings.gate.offline}</span>
+          </span>
           <NavLink
             to="/yard/summary"
             className={({ isActive }) => cn('inline-flex h-12 items-center gap-2 rounded-full px-3 text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus', isActive ? 'bg-accent text-ink' : 'text-ink hover:bg-slate-100')}
@@ -38,11 +53,20 @@ export default function YardLayout() {
           <Link to="/settings" aria-label={t.account} title={t.account} className={iconButton}>
             <UserRound aria-hidden className="size-6" />
           </Link>
-          <button type="button" aria-label={strings.common.signOut} title={strings.common.signOut} onClick={() => void signOut()} className={iconButton}>
+          <button type="button" aria-label={strings.common.signOut} title={strings.common.signOut} onClick={leave} className={iconButton}>
             <LogOut aria-hidden className="size-6" />
           </button>
         </div>
       </header>
+      <ConfirmDialog
+        open={confirmOut}
+        title={strings.gate.signOutTitle}
+        body={strings.gate.signOutPending(queued.length)}
+        confirmLabel={strings.common.signOut}
+        tone="danger"
+        onConfirm={() => void signOut()}
+        onCancel={() => setConfirmOut(false)}
+      />
       <RouteErrorBoundary variant="gate">
         <Outlet />
       </RouteErrorBoundary>
