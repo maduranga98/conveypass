@@ -335,6 +335,9 @@ export async function updateTenantSettings(deps: Deps, caller: Caller, raw: unkn
       throw fail('invalid-argument', 'invalid-input', 'Qualification ids and names must be unique')
     }
   }
+  if (input.unloadLocations && new Set(input.unloadLocations.map((n) => n.toLowerCase())).size !== input.unloadLocations.length) {
+    throw fail('invalid-argument', 'invalid-input', 'Unloading locations must be unique')
+  }
   if (input.gates) {
     // Ids are slugs created once and never edited (check-ins and denials keep the id); at least one gate remains.
     if (new Set(input.gates.map((g) => g.id)).size !== input.gates.length) {
@@ -368,6 +371,7 @@ export async function updateTenantSettings(deps: Deps, caller: Caller, raw: unkn
       ...(input.dwellLimitHours !== undefined ? { dwellLimitHours: input.dwellLimitHours } : {}),
       ...(input.autoIssueGatePasses !== undefined ? { autoIssueGatePasses: input.autoIssueGatePasses } : {}),
       ...(input.qualificationTypes ? { qualificationTypes: input.qualificationTypes } : {}),
+      ...(input.unloadLocations ? { unloadLocations: input.unloadLocations } : {}),
     },
     audit(
       caller,
@@ -385,6 +389,7 @@ export async function updateTenantSettings(deps: Deps, caller: Caller, raw: unkn
         dwellLimitHours: input.dwellLimitHours ?? null,
         autoIssueGatePasses: input.autoIssueGatePasses ?? null,
         qualificationTypes: input.qualificationTypes?.length ?? null,
+        unloadLocations: input.unloadLocations?.length ?? null,
         requireLocation: input.passSettings?.requireLocation ?? null,
         maxExtraPhotos: input.passSettings?.maxExtraPhotos ?? null,
       },

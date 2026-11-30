@@ -16,6 +16,30 @@ export const MAX_DWELL_LIMIT_HOURS = 72
 
 export const UNLOAD_LOCATION_MIN = 2
 export const UNLOAD_LOCATION_MAX = 60
+/** Most named unloading places a company can set (Settings > Gate). */
+export const MAX_UNLOAD_LOCATIONS = 30
+
+/** Trims and collapses spaces: the form the Yard Officer's answer and the settings list are stored in. */
+export const cleanUnloadLocation = (name: string): string => name.trim().replace(/\s+/g, ' ')
+
+/** True for a list the company may save: every name 2-60 characters, no duplicates ignoring case, at most 30. */
+export function unloadLocationsOk(names: readonly string[]): boolean {
+  const clean = names.map(cleanUnloadLocation)
+  return (
+    clean.length <= MAX_UNLOAD_LOCATIONS &&
+    clean.every((n) => n.length >= UNLOAD_LOCATION_MIN && n.length <= UNLOAD_LOCATION_MAX) &&
+    new Set(clean.map((n) => n.toLowerCase())).size === clean.length
+  )
+}
+
+/**
+ * The company's named unloading places, in the order the admin set them, for the Yard Officer's dropdown. Empty when none
+ * are set; the officer can always type a place that is not on the list.
+ */
+export function unloadLocationsOf(tenant: { unloadLocations?: readonly string[] | undefined } | null | undefined): string[] {
+  const list = tenant?.unloadLocations
+  return Array.isArray(list) ? list.filter((n): n is string => typeof n === 'string' && n.trim().length > 0) : []
+}
 
 const HOUR_MS = 60 * 60 * 1000
 

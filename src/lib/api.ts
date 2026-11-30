@@ -122,12 +122,12 @@ export const submitPass = call<SubmitPassPayload, { passId: string; status: 'sub
   60_000,
 )
 export const updateTenantSettings = call<
-  { passSettings?: PassSettings; checklist?: ChecklistItemDef[]; rejectionReasons?: RejectionReasonDef[]; gates?: GateDef[]; sla?: SlaSettings; retentionDays?: number; vehicleTypes?: string[]; expiryWarningDays?: number; dwellLimitHours?: number; autoIssueGatePasses?: boolean; qualificationTypes?: { id: string; name: string }[] },
+  { passSettings?: PassSettings; checklist?: ChecklistItemDef[]; rejectionReasons?: RejectionReasonDef[]; gates?: GateDef[]; sla?: SlaSettings; retentionDays?: number; vehicleTypes?: string[]; expiryWarningDays?: number; dwellLimitHours?: number; autoIssueGatePasses?: boolean; qualificationTypes?: { id: string; name: string; validMonths?: number }[]; unloadLocations?: string[] },
   { ok: true }
 >('updateTenantSettings')
 
-/** Admin or Officer: the driver completed this training on `completedOn` (`YYYY-MM-DD`); the server adds the year. */
-export const recordQualification = call<{ driverId: string; typeId: string; completedOn: string }, { expiresOn: string }>('recordQualification')
+/** Admin or Officer: the driver completed this training on `completedOn` (`YYYY-MM-DD`). `expiresOn` is the due date; without it the server adds the type's validity. */
+export const recordQualification = call<{ driverId: string; typeId: string; completedOn: string; expiresOn?: string }, { expiresOn: string }>('recordQualification')
 /** Driver: replaces their own permit numbers (0-2). Information only. */
 export const setMyPermits = call<{ permits: string[] }, { permits: { number: string; enteredOn: string; expiresOn: string }[] }>('setMyPermits')
 
@@ -219,7 +219,8 @@ export const withdrawClearance = call<{ vehicleId: string; note: string }, { ok:
 
 // Visit lifecycle. Check-in carries the driver's PIN, so it is never retried by the app on its own; the visit id makes a
 // manual retry safe.
-export const checkInVisit = call<CheckInVisitPayload, CheckInVisitResult>('checkInVisit')
-export const checkOutVisit = call<CheckOutVisitPayload, CheckOutVisitResult>('checkOutVisit')
-export const logUnloadingCheck = call<UnloadingCheckPayload, { visitId: string; at: number }>('logUnloadingCheck')
+// Gate and yard calls give up after 20 s (not the SDK's 70 s) so a weak signal falls back to the offline queue quickly.
+export const checkInVisit = call<CheckInVisitPayload, CheckInVisitResult>('checkInVisit', 20_000)
+export const checkOutVisit = call<CheckOutVisitPayload, CheckOutVisitResult>('checkOutVisit', 20_000)
+export const logUnloadingCheck = call<UnloadingCheckPayload, { visitId: string; at: number }>('logUnloadingCheck', 20_000)
 export const getDailySummary = call<Record<string, never>, DailySummary>('getDailySummary')

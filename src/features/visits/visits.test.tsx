@@ -15,6 +15,7 @@ const checkOutVisit = vi.fn()
 const logUnloadingCheck = vi.fn()
 let active: WithId<Visit>[] = []
 let summary: DailySummary | undefined
+let unloadLocations: string[] | undefined
 let role = 'security'
 let uid = 'u1'
 let n = 0
@@ -38,6 +39,7 @@ vi.mock('@/features/scan/QrScanner', () => ({
     <button type="button" onClick={() => onVehicle('veh_aaaaaaaaaa')}>fake scan</button>
   ),
 }))
+vi.mock('@/features/passes/queries', () => ({ useTenant: () => ({ data: unloadLocations ? { unloadLocations } : null, isPending: false }) }))
 vi.mock('./queries', () => ({
   useActiveVisits: () => ({ items: active, status: 'ready', error: null, retry: vi.fn() }),
   useDailySummary: () => ({ data: summary, isError: false, isPending: summary === undefined, refetch: vi.fn() }),
@@ -61,6 +63,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open') }
   active = []
   summary = undefined
+  unloadLocations = undefined
   role = 'security'
   uid = `u${++n}` // a fresh offline queue per test
   vi.stubGlobal('navigator', { onLine: true })
@@ -97,6 +100,19 @@ describe('check-out (security)', () => {
     expect(checkOutVisit).toHaveBeenCalledWith({ visitId: 'vis_a', requestId: expect.any(String) })
     expect(await screen.findByText('WP LJ-4821 checked out')).toBeInTheDocument()
     expect(screen.getByText('Unloading was not checked for this visit.')).toBeInTheDocument()
+  })
+
+  it('offline, the check-out is queued with its request id and the row shows Pending sync', async () => {
+    active = [visit('vis_a', 'WP LJ-4821')]
+    vi.stubGlobal('navigator', { onLine: false })
+    const { default: CheckOutPage } = await import('./CheckOutPage')
+    const user = userEvent.setup()
+    render(wrap(<CheckOutPage />))
+    await user.click(await screen.findByRole('button', { name: /WP LJ-4821/ }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Check out' }))
+    expect(await screen.findByText('Saved on this phone. It will sync when the connection returns.')).toBeInTheDocument()
+    expect(checkOutVisit).not.toHaveBeenCalled()
+    expect(await screen.findByText('Pending sync')).toBeInTheDocument()
   })
 
   it('a scanned vehicle that is not checked in says so', async () => {
@@ -151,6 +167,48 @@ describe('unloading check (Yard Officer)', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: /Yes, unloaded/ })).toHaveAttribute('aria-pressed', 'true')
     expect(within(dialog).getByLabelText('Where was it unloaded?')).toHaveValue('Bay 3')
+  })
+
+  it('offers the company places in a dropdown, and "Other place" to type one', async () => {
+    unloadLocations = ['Bay 1', 'Main store']
+    const { default: UnloadingPage } = await import('./UnloadingPage')
+    const user = userEvent.setup()
+    render(wrap(<UnloadingPage />))
+    await user.click(await screen.findByRole('button', { name: /WP LJ-4821/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: /Yes, unloaded/ }))
+    const pick = within(dialog).getByRole('combobox', { name: 'Where was it unloaded?' })
+    expect(within(pick).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose a place', 'Bay 1', 'Main store', 'Other place (type it)'])
+    await user.selectOptions(pick, 'Main store')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(logUnloadingCheck).toHaveBeenCalledWith({ visitId: 'vis_a', unloaded: true, unloadLocation: 'Main store' }))
+  })
+
+  it('types a place that is not on the list, and can go back to the list', async () => {
+    unloadLocations = ['Bay 1']
+    const { default: UnloadingPage } = await import('./UnloadingPage')
+    const user = userEvent.setup()
+    render(wrap(<UnloadingPage />))
+    await user.click(await screen.findByRole('button', { name: /WP LJ-4821/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: /Yes, unloaded/ }))
+    await user.selectOptions(within(dialog).getByRole('combobox'), 'Other place (type it)')
+    expect(within(dialog).getByRole('button', { name: 'Bay 3' })).toBeInTheDocument() // recent, not on the list
+    await user.type(within(dialog).getByLabelText('Type the place'), 'Yard 7')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(logUnloadingCheck).toHaveBeenCalledWith({ visitId: 'vis_a', unloaded: true, unloadLocation: 'Yard 7' }))
+  })
+
+  it('opens in typing mode when the logged place is not on the list', async () => {
+    unloadLocations = ['Bay 1']
+    const { default: UnloadingPage } = await import('./UnloadingPage')
+    const user = userEvent.setup()
+    render(wrap(<UnloadingPage />))
+    await user.click(await screen.findByRole('button', { name: /CAB-1/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText('Type the place')).toHaveValue('Bay 3')
+    await user.click(within(dialog).getByRole('button', { name: 'Pick from the list' }))
+    expect(within(dialog).getByRole('combobox')).toHaveValue('')
   })
 })
 

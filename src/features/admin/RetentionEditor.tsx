@@ -1,7 +1,9 @@
+import { Archive } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { strings } from '@/lib/strings'
 import { DEFAULT_RETENTION_DAYS, RETENTION_MAX, RETENTION_MIN, retentionOk } from './reasons'
 import { NotificationBanner } from '@/components/ui/NotificationBanner'
+import { SettingsCard } from './SettingsCard'
 
 const t = strings.retention
 
@@ -9,12 +11,8 @@ const t = strings.retention
 export function RetentionEditor({ value, onChange, showErrors }: { value: number; onChange: (days: number) => void; showErrors: boolean }) {
   const on = value !== 0
   return (
-    <section aria-labelledby="retention-title" className="space-y-4">
-      <div>
-        <h2 id="retention-title" className="text-lg font-semibold">{t.title}</h2>
-        <p className="text-sm text-slate-600">{t.intro}</p>
-      </div>
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-surface p-4">
+    <SettingsCard id="retention" title={t.title} description={t.intro} icon={<Archive />}>
+      <div className="space-y-4">
         <fieldset className="space-y-2">
           <legend className="sr-only">{t.title}</legend>
           <label className="flex min-h-11 items-center gap-3 text-sm">
@@ -41,6 +39,6 @@ export function RetentionEditor({ value, onChange, showErrors }: { value: number
         )}
         <NotificationBanner tone="warning" role="note">{t.warning}</NotificationBanner>
       </div>
-    </section>
+    </SettingsCard>
   )
 }

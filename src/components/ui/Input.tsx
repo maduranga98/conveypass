@@ -11,6 +11,8 @@ interface FieldProps {
   error?: string | undefined
   hint?: string | undefined
   optional?: boolean
+  /** Keeps the label for screen readers only (compact list rows, where the column says what the field is). */
+  hideLabel?: boolean
 }
 
 function FieldShell({
@@ -19,11 +21,12 @@ function FieldShell({
   error,
   hint,
   optional,
+  hideLabel,
   children,
 }: FieldProps & { id: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="flex items-baseline justify-between text-sm font-medium text-slate-700">
+      <label htmlFor={id} className={cn('flex items-baseline justify-between text-sm font-medium text-slate-700', hideLabel && 'sr-only')}>
         <span>{label}</span>
         {optional && <span className="text-xs font-normal text-slate-600">{strings.common.optional}</span>}
       </label>
@@ -46,11 +49,11 @@ interface InputProps extends Omit<ComponentProps<'input'>, 'id'>, FieldProps {
   trailing?: ReactNode
 }
 
-export function Input({ label, error, hint, optional, trailing, className, ...rest }: InputProps) {
+export function Input({ label, error, hint, optional, hideLabel, trailing, className, ...rest }: InputProps) {
   const id = useId()
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
-    <FieldShell id={id} label={label} error={error} hint={hint} optional={optional}>
+    <FieldShell id={id} label={label} error={error} hint={hint} optional={optional} hideLabel={hideLabel}>
       <div className="relative">
         <input
           id={id}
@@ -73,11 +76,11 @@ export function Input({ label, error, hint, optional, trailing, className, ...re
 
 interface SelectProps extends Omit<ComponentProps<'select'>, 'id'>, FieldProps {}
 
-export function Select({ label, error, hint, optional, className, children, ...rest }: SelectProps) {
+export function Select({ label, error, hint, optional, hideLabel, className, children, ...rest }: SelectProps) {
   const id = useId()
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
-    <FieldShell id={id} label={label} error={error} hint={hint} optional={optional}>
+    <FieldShell id={id} label={label} error={error} hint={hint} optional={optional} hideLabel={hideLabel}>
       <select
         id={id}
         aria-invalid={error ? true : undefined}
@@ -93,11 +96,11 @@ export function Select({ label, error, hint, optional, className, children, ...r
 
 interface TextareaProps extends Omit<ComponentProps<'textarea'>, 'id'>, FieldProps {}
 
-export function Textarea({ label, error, hint, optional, className, ...rest }: TextareaProps) {
+export function Textarea({ label, error, hint, optional, hideLabel, className, ...rest }: TextareaProps) {
   const id = useId()
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
-    <FieldShell id={id} label={label} error={error} hint={hint} optional={optional}>
+    <FieldShell id={id} label={label} error={error} hint={hint} optional={optional} hideLabel={hideLabel}>
       <textarea
         id={id}
         rows={3}

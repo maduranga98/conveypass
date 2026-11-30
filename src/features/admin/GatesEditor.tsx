@@ -1,9 +1,10 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { DoorOpen, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { GATE_NAME_MAX, MAX_GATES, MIN_GATES, type GateDef } from '@/lib/gates'
 import { strings } from '@/lib/strings'
 import { gateNameOk, newGateId } from './reasons'
+import { SettingsCard, settingsRowClass } from './SettingsCard'
 
 const t = strings.admin.gates
 
@@ -16,18 +17,14 @@ export function GatesEditor({ items, onChange, showErrors, usingDefaults }: {
   usingDefaults: boolean
 }) {
   return (
-    <section aria-labelledby="gates-title" className="space-y-4">
-      <div>
-        <h2 id="gates-title" className="text-lg font-semibold">{t.title}</h2>
-        <p className="text-sm text-slate-500">{t.hint}</p>
-        {usingDefaults && <p className="mt-1 text-sm text-slate-500">{t.usingDefaults}</p>}
-      </div>
-      <ul className="space-y-3">
+    <SettingsCard id="gates" title={t.title} description={t.hint} icon={<DoorOpen />} isDefault={usingDefaults} defaultNote={t.usingDefaults}>
+      <ul className="space-y-2">
         {items.map((g, i) => (
-          <li key={g.id} className="flex items-end gap-2 rounded-xl border border-slate-200 bg-surface p-4">
+          <li key={g.id} className={`flex items-start gap-2 ${settingsRowClass}`}>
             <div className="flex-1">
               <Input
-                label={t.name}
+                label={`${t.name} ${i + 1}`}
+                hideLabel
                 value={g.name}
                 maxLength={GATE_NAME_MAX}
                 error={showErrors && !gateNameOk(g.name) ? t.nameError : undefined}
@@ -37,7 +34,6 @@ export function GatesEditor({ items, onChange, showErrors, usingDefaults }: {
             <Button
               variant="ghost"
               size="icon"
-              className="mb-1"
               aria-label={`${t.remove}: ${g.name}`}
               disabled={items.length <= MIN_GATES}
               onClick={() => onChange(items.filter((_, n) => n !== i))}
@@ -57,6 +53,6 @@ export function GatesEditor({ items, onChange, showErrors, usingDefaults }: {
         {t.add}
       </Button>
       {items.length >= MAX_GATES && <p className="text-xs text-slate-500">{t.max}</p>}
-    </section>
+    </SettingsCard>
   )
 }

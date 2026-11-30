@@ -6,12 +6,14 @@ import { GATE_ID_PATTERN, GATE_NAME_MAX, GATE_NAME_MIN, MAX_GATES, MIN_GATES } f
 import { MAX_DENY_NOTE } from './denyReasons.js'
 import { SLA_MAX, SLA_MIN } from './defaultSla.js'
 import { INSPECTION_ID_PATTERN, PENALTY_ID_PATTERN, VISIT_ID_PATTERN } from './ids.js'
-import { MAX_DWELL_LIMIT_HOURS, MIN_DWELL_LIMIT_HOURS, UNLOAD_LOCATION_MAX, UNLOAD_LOCATION_MIN } from './visitLogic.js'
+import { MAX_DWELL_LIMIT_HOURS, MAX_UNLOAD_LOCATIONS, MIN_DWELL_LIMIT_HOURS, UNLOAD_LOCATION_MAX, UNLOAD_LOCATION_MIN } from './visitLogic.js'
 import { isValidMonth, MANUAL_BLOCK_NOTE_MAX, MANUAL_BLOCK_NOTE_MIN } from './gatePassLogic.js'
 import { INSPECTION_NOTES_MAX, INSPECTION_RESULTS } from './inspectionLogic.js'
 import {
   MAX_PERMITS,
   MAX_QUALIFICATION_TYPES,
+  MAX_QUALIFICATION_VALID_MONTHS,
+  MIN_QUALIFICATION_VALID_MONTHS,
   PERMIT_NUMBER_MAX,
   PERMIT_NUMBER_MIN,
   QUALIFICATION_ID_PATTERN,
@@ -260,25 +262,40 @@ export const updateTenantSettingsSchema = z
     dwellLimitHours: z.number().int().min(MIN_DWELL_LIMIT_HOURS).max(MAX_DWELL_LIMIT_HOURS).optional(),
     /** Gate passes: issue every qualified pairing's pass at month rollover (default off). */
     autoIssueGatePasses: z.boolean().optional(),
-    /** The qualifications every driver must hold (each valid one year). An empty list requires none. Ids never change. */
+    /** The qualifications every driver must hold, each with its validity in months (absent = 12). An empty list requires none. Ids never change. */
     qualificationTypes: z
-      .array(z.object({ id: z.string().regex(QUALIFICATION_ID_PATTERN), name: z.string().trim().min(QUALIFICATION_NAME_MIN).max(QUALIFICATION_NAME_MAX) }))
+      .array(
+        z.object({
+          id: z.string().regex(QUALIFICATION_ID_PATTERN),
+          name: z.string().trim().min(QUALIFICATION_NAME_MIN).max(QUALIFICATION_NAME_MAX),
+          validMonths: z.number().int().min(MIN_QUALIFICATION_VALID_MONTHS).max(MAX_QUALIFICATION_VALID_MONTHS).optional(),
+        }),
+      )
       .max(MAX_QUALIFICATION_TYPES)
+      .optional(),
+    /** Named unloading places for the Yard Officer's dropdown (0-30, unique ignoring case). The officer may still type another. */
+    unloadLocations: z
+      .array(z.string().trim().transform((s) => s.replace(/\s+/g, ' ')).pipe(z.string().min(UNLOAD_LOCATION_MIN).max(UNLOAD_LOCATION_MAX)))
+      .max(MAX_UNLOAD_LOCATIONS)
       .optional(),
   })
   .refine(
     (v) =>
-      v.passSettings !== undefined || v.checklist !== undefined || v.rejectionReasons !== undefined || v.gates !== undefined || v.sla !== undefined || v.retentionDays !== undefined || v.vehicleTypes !== undefined || v.expiryWarningDays !== undefined || v.dwellLimitHours !== undefined || v.autoIssueGatePasses !== undefined || v.qualificationTypes !== undefined,
+      v.passSettings !== undefined || v.checklist !== undefined || v.rejectionReasons !== undefined || v.gates !== undefined || v.sla !== undefined || v.retentionDays !== undefined || v.vehicleTypes !== undefined || v.expiryWarningDays !== undefined || v.dwellLimitHours !== undefined || v.autoIssueGatePasses !== undefined || v.qualificationTypes !== undefined || v.unloadLocations !== undefined,
     { message: 'Nothing to update' },
   )
 
 // ---- Qualifications and permits ----------------------------------------------------------------
 
-/** `recordQualification`: the training was completed on `completedOn`; the server adds the year. */
+/**
+ * `recordQualification`: the training was completed on `completedOn`. `expiresOn` (optional) is the due date set by hand;
+ * without it the server adds the type's validity (12 months unless the company set another).
+ */
 export const recordQualificationSchema = z.object({
   driverId: z.string().min(1).max(128),
   typeId: z.string().regex(QUALIFICATION_ID_PATTERN),
   completedOn: expiryDate,
+  expiresOn: expiryDate.optional(),
 })
 
 /** `setMyPermits`: the driver's whole list (0-2 numbers). Each number is normalised and checked in the callable. */

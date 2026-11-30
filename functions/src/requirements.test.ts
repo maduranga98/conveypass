@@ -42,6 +42,21 @@ describe('recordQualification', () => {
     await rejects(record(admin(), { driverId: 'sup1' }), 'not-found', 'user-not-found')
   })
 
+  it('uses the validity set for the type, and a due date set by hand', async () => {
+    w.tenants.set('T1', { timezone: 'Asia/Colombo', qualificationTypes: [{ id: 'safety', name: 'Safety induction', validMonths: 6 }] })
+    expect(await record(admin())).toEqual({ expiresOn: '2024-05-15' })
+    expect(await record(admin(), { expiresOn: '2025-01-31' })).toEqual({ expiresOn: '2025-01-31' })
+    expect(w.drivers.get('drv1')?.qualifications?.safety?.expiresOn).toBe('2025-01-31')
+    expect(w.audits.at(-1)?.meta).toMatchObject({ expiresOn: '2025-01-31' })
+  })
+
+  it('refuses a due date on or before the completion day, or more than ten years after it', async () => {
+    await rejects(record(admin(), { expiresOn: TODAY }), 'invalid-argument', 'qualification-due-invalid')
+    await rejects(record(admin(), { expiresOn: '2023-01-01' }), 'invalid-argument', 'qualification-due-invalid')
+    await rejects(record(admin(), { expiresOn: '2033-11-16' }), 'invalid-argument', 'qualification-due-invalid')
+    await rejects(record(admin(), { expiresOn: 'soon' }), 'invalid-argument')
+  })
+
   it('renewing replaces the earlier record', async () => {
     await record(admin(), { completedOn: '2022-12-01' })
     await record(admin(), { completedOn: TODAY })
@@ -117,5 +132,24 @@ describe('setMyPermits', () => {
     await rejects(setMyPermits(w.deps, admin(), { permits: ['AAA'] }), 'permission-denied', 'forbidden')
     w.tenants.set('T1', { timezone: 'Asia/Colombo', qualificationTypes: [] })
     expect((await eligible()).eligible).toBe(true)
+  })
+})
+
+describe('updateTenantSettings: qualification validity and unloading locations', () => {
+  it('stores each type\'s validity in months and refuses one out of range', async () => {
+    await updateTenantSettings(w.deps, admin(), { qualificationTypes: [{ id: 'safety', name: 'Safety induction', validMonths: 24 }] })
+    expect(w.tenants.get('T1')?.qualificationTypes).toEqual([{ id: 'safety', name: 'Safety induction', validMonths: 24 }])
+    await rejects(updateTenantSettings(w.deps, admin(), { qualificationTypes: [{ id: 'safety', name: 'Safety induction', validMonths: 61 }] }), 'invalid-argument')
+  })
+
+  it('stores the unloading places cleaned, and refuses duplicates, short names and too many', async () => {
+    await updateTenantSettings(w.deps, admin(), { unloadLocations: ['  Bay   1 ', 'Main store'] })
+    expect(w.tenants.get('T1')?.unloadLocations).toEqual(['Bay 1', 'Main store'])
+    await updateTenantSettings(w.deps, admin(), { unloadLocations: [] })
+    expect(w.tenants.get('T1')?.unloadLocations).toEqual([])
+    await rejects(updateTenantSettings(w.deps, admin(), { unloadLocations: ['Bay 1', 'bay 1'] }), 'invalid-argument', 'invalid-input')
+    await rejects(updateTenantSettings(w.deps, admin(), { unloadLocations: ['B'] }), 'invalid-argument')
+    await rejects(updateTenantSettings(w.deps, admin(), { unloadLocations: Array.from({ length: 31 }, (_, i) => `Bay ${i}`) }), 'invalid-argument')
+    await rejects(updateTenantSettings(w.deps, sup1(), { unloadLocations: ['Bay 1'] }), 'permission-denied')
   })
 })

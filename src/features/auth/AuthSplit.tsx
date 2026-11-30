@@ -2,6 +2,7 @@ import { ShieldCheck, QrCode, Truck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/cn'
+import { InstallAppButton } from '@/pwa/InstallAppButton'
 import { strings } from '@/lib/strings'
 
 const highlights = [
@@ -38,7 +39,11 @@ export function AuthSplit({ children, className }: { children: ReactNode; classN
         <p className="text-sm text-slate-400">{strings.app.tagline}</p>
       </aside>
 
-      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-8 pb-6 sm:px-8 lg:max-w-none lg:items-center lg:justify-center lg:px-12">
+      <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-8 pb-6 sm:px-8 lg:max-w-none lg:items-center lg:justify-center lg:px-12">
+        {/* Install the web app to the home screen (hidden inside the installed app). In the corner: the PIN keypad keeps its height. */}
+        <div className="absolute top-3 right-3 sm:right-4 lg:top-6 lg:right-8">
+          <InstallAppButton variant="pill" />
+        </div>
         <div className={cn('flex w-full flex-1 flex-col lg:max-w-md lg:flex-none', className)}>{children}</div>
       </main>
     </div>

@@ -175,8 +175,10 @@ export interface TenantData {
   expiryWarningDays?: number
   /** Hours a visit may stay checked in before it is flagged `dwellWarning` (warning only, nothing is blocked). Falls back to 16. */
   dwellLimitHours?: number
-  /** Qualifications every driver must hold (one year each). Falls back to the defaults when never saved. */
+  /** Qualifications every driver must hold (each valid `validMonths`, default 12). Falls back to the defaults when never saved. */
   qualificationTypes?: QualificationTypeDef[]
+  /** Named unloading places for the Yard Officer's dropdown (Settings > Gate). Absent or empty = none; the officer types the place. */
+  unloadLocations?: string[]
   /** Gate passes: issue the month's pass to every qualified pairing at month rollover (default off = the Company Admin selects). */
   autoIssueGatePasses?: boolean
   /** The month (`YYYY-MM`) whose rollover (expiry, optional auto-issue) already ran. */

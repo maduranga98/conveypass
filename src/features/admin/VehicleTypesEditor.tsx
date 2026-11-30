@@ -1,9 +1,10 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { Lock, Plus, Trash2, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { MAX_VEHICLE_TYPES, VEHICLE_TYPE_NAME_MAX } from '@/lib/vehicleTypes'
 import { strings } from '@/lib/strings'
 import { vehicleTypeNameOk } from './reasons'
+import { SettingsCard, settingsRowClass } from './SettingsCard'
 
 const t = strings.admin.vehicleTypes
 
@@ -22,25 +23,22 @@ export function VehicleTypesEditor({ items, saved, inUse, onChange, showErrors, 
 }) {
   const lowered = items.map((n) => n.trim().toLowerCase())
   return (
-    <section aria-labelledby="types-title" className="space-y-4">
-      <div>
-        <h2 id="types-title" className="text-lg font-semibold">{t.title}</h2>
-        <p className="text-sm text-slate-500">{t.hint}</p>
-        {usingDefaults && <p className="mt-1 text-sm text-slate-500">{t.usingDefaults}</p>}
-      </div>
-      <ul className="space-y-3">
+    <SettingsCard id="types" title={t.title} description={t.hint} icon={<Truck />} isDefault={usingDefaults} defaultNote={t.usingDefaults}>
+      <ul className="grid gap-2 sm:grid-cols-2">
         {items.map((name, i) => {
           const locked = saved.includes(name) && inUse.has(name)
           const duplicate = name.trim() !== '' && lowered.indexOf(name.trim().toLowerCase()) !== i
           return (
-            <li key={i} className="flex items-end gap-2 rounded-xl border border-slate-200 bg-surface p-4">
-              <div className="flex-1">
+            <li key={i} className={`flex items-start gap-2 ${settingsRowClass}`}>
+              <div className="min-w-0 flex-1">
                 <Input
                   label={t.name}
+                  hideLabel
                   value={name}
                   maxLength={VEHICLE_TYPE_NAME_MAX}
                   readOnly={locked}
                   hint={locked ? t.inUse : undefined}
+                  trailing={locked ? <Lock aria-hidden className="mr-2 size-4 text-slate-500" /> : undefined}
                   error={showErrors && (!vehicleTypeNameOk(name) || duplicate) ? t.nameError : undefined}
                   onChange={(e) => onChange(items.map((x, n) => (n === i ? e.target.value : x)))}
                 />
@@ -48,7 +46,6 @@ export function VehicleTypesEditor({ items, saved, inUse, onChange, showErrors, 
               <Button
                 variant="ghost"
                 size="icon"
-                className="mb-1"
                 aria-label={`${t.remove}: ${name}`}
                 disabled={items.length <= 1 || locked}
                 onClick={() => onChange(items.filter((_, n) => n !== i))}
@@ -69,6 +66,6 @@ export function VehicleTypesEditor({ items, saved, inUse, onChange, showErrors, 
         {t.add}
       </Button>
       {items.length >= MAX_VEHICLE_TYPES && <p className="text-xs text-slate-500">{t.max}</p>}
-    </section>
+    </SettingsCard>
   )
 }

@@ -7,6 +7,8 @@ interface ConfirmDialogProps {
   title: string
   body: string
   confirmLabel: string
+  /** Defaults to "Cancel". */
+  cancelLabel?: string
   tone?: 'primary' | 'danger'
   loading?: boolean
   onConfirm: () => void
@@ -18,6 +20,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel = strings.common.cancel,
   tone = 'primary',
   loading = false,
   onConfirm,
@@ -31,7 +34,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" onClick={onCancel} disabled={loading}>
-            {strings.common.cancel}
+            {cancelLabel}
           </Button>
           <Button variant={tone} onClick={onConfirm} loading={loading}>
             {confirmLabel}

@@ -14,6 +14,7 @@ import { db } from '@/lib/firebase'
 import { cn } from '@/lib/cn'
 import { ROLE_HOME } from '@/lib/roles'
 import { strings } from '@/lib/strings'
+import { InstallAppButton } from '@/pwa/InstallAppButton'
 import { readPushEnv } from './push/env'
 import { disablePush, enablePush, isPushEnabledHere } from './push/registration'
 
@@ -52,6 +53,7 @@ function PinUserSettings() {
         {strings.userSettings.back}
       </Link>
       <h1 className="text-2xl font-extrabold tracking-tight">{strings.userSettings.title}</h1>
+      <InstallAppButton />
       <dl className="divide-y divide-slate-200 rounded-2xl border border-slate-300 bg-surface">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-center justify-between gap-4 px-4 py-3">
@@ -109,6 +111,7 @@ function StaffSettings() {
         {strings.userSettings.back}
       </Link>
       <h1 className="text-xl font-semibold tracking-tight">{strings.userSettings.title}</h1>
+      <InstallAppButton />
 
       <section aria-labelledby="alerts-h" className="space-y-4 rounded-xl border border-slate-200 bg-surface p-4">
         <h2 id="alerts-h" className="font-semibold">{t.settingsTitle}</h2>

@@ -1,8 +1,10 @@
+import { ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { strings } from '@/lib/strings'
 import { useUsers } from './queries'
+import { SettingsCard } from './SettingsCard'
 
 const t = strings.admin.settings
 
@@ -10,11 +12,7 @@ const t = strings.admin.settings
 export function AdminsCard() {
   const admins = useUsers('admin')
   return (
-    <section aria-labelledby="admins-title" className="space-y-3 rounded-xl border border-slate-200 bg-surface p-5">
-      <div>
-        <h2 id="admins-title" className="text-lg font-semibold">{t.adminsTitle}</h2>
-        <p className="text-sm text-slate-500">{t.adminsHint}</p>
-      </div>
+    <SettingsCard id="admins" title={t.adminsTitle} description={t.adminsHint} icon={<ShieldCheck />}>
       {admins.isPending ? (
         <Skeleton className="h-16 w-full rounded-lg" />
       ) : admins.isError ? (
@@ -35,6 +33,6 @@ export function AdminsCard() {
         </ul>
       )}
       <p className="text-sm text-slate-600">{t.adminsNote}</p>
-    </section>
+    </SettingsCard>
   )
 }

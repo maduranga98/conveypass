@@ -36,8 +36,10 @@ export interface Tenant {
   dwellLimitHours?: number
   /** Gate passes: issue every qualified pairing's pass at month rollover. Absent or false = the admin chooses from the month-end list. */
   autoIssueGatePasses?: boolean
-  /** Qualifications every driver must hold (valid one year each). Falls back to the defaults when absent. */
+  /** Qualifications every driver must hold (each valid `validMonths`, default 12). Falls back to the defaults when absent. */
   qualificationTypes?: QualificationTypeDef[]
+  /** Named unloading places for the Yard Officer's dropdown. Absent or empty = none; the officer types the place. */
+  unloadLocations?: string[]
 }
 
 export interface UserDoc {

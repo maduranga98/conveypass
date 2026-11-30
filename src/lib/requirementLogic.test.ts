@@ -25,6 +25,25 @@ describe('qualifications', () => {
     expect(fn.qualificationExpiry('2024-02-29')).toBe('2025-02-28')
   })
 
+  it('use the validity the company set per type, and accept a due date set by hand', () => {
+    expect(fn.qualificationValidMonths({ validMonths: 6 })).toBe(6)
+    expect(fn.qualificationValidMonths({})).toBe(12)
+    expect(fn.qualificationValidMonths({ validMonths: 0 })).toBe(12)
+    expect(fn.qualificationValidMonths({ validMonths: 61 })).toBe(12)
+    expect(fn.qualificationExpiry('2026-10-27', 6)).toBe('2027-04-27')
+    expect(fn.qualificationDueOk('2026-10-27', '2026-12-01')).toBe(true)
+    expect(fn.qualificationDueOk('2026-10-27', '2026-10-27')).toBe(false)
+    expect(fn.qualificationDueOk('2026-10-27', '2036-10-28')).toBe(false)
+    expect(fn.effectiveQualificationTypes([{ id: 'safety', name: 'Safety', validMonths: 24 }, { id: 'dd', name: 'DD', validMonths: 99 }])).toEqual([
+      { id: 'safety', name: 'Safety', validMonths: 24 },
+      { id: 'dd', name: 'DD' },
+    ])
+    for (const [c, e] of [['2026-10-27', '2027-01-01'], ['2026-10-27', '2026-10-01'], ['x', '2027-01-01']] as const) {
+      expect(web.qualificationDueOk(c, e)).toBe(fn.qualificationDueOk(c, e))
+    }
+    for (const m of [undefined, 1, 6, 60, 61]) expect(web.qualificationValidMonths({ validMonths: m })).toBe(fn.qualificationValidMonths({ validMonths: m }))
+  })
+
   it('lists missing and expired required types, and requires nothing from an empty list', () => {
     const types = fn.DEFAULT_QUALIFICATION_TYPES
     const s = fn.qualificationStanding(types, { safety: { expiresOn: '2026-10-27' } as fn.QualificationRecord, work_instruction: { expiresOn: '2026-10-26' } as fn.QualificationRecord }, '2026-10-27', 14)
