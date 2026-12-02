@@ -31,10 +31,15 @@ describe('createUser: permission matrix', () => {
     expect(w.pins.get(pinKey(pin as string, TEST_PEPPER))).toEqual({ uid, tenantId: 'T1', role: 'security' })
   })
 
-  it('a tenant admin can no longer create an admin (the platform super admin does)', async () => {
-    await rejects(createUser(w.deps, admin(), { ...staffInput, role: 'admin' }), 'permission-denied', 'forbidden')
+  it('a company admin can create another admin (tenant-wide, no contractor, must change password)', async () => {
+    const { uid } = await createUser(w.deps, admin(), { ...staffInput, role: 'admin' })
+    expect(w.claims.get(uid)).toEqual({ role: 'admin', tenantId: 'T1' })
+    expect(w.users.get(uid)).toMatchObject({ role: 'admin', tenantId: 'T1', contractorId: null, mustChangePassword: true })
+  })
+  it('only admins create admins', async () => {
+    await rejects(createUser(w.deps, sup1(), { ...staffInput, role: 'admin' }), 'permission-denied', 'forbidden')
+    await rejects(createUser(w.deps, caller('officer', 'officer'), { ...staffInput, role: 'admin' }), 'permission-denied', 'forbidden')
     expect(w.authUsers.size).toBe(0)
-    expect(w.users.has('new1')).toBe(false)
   })
 
   it('admin can create a safety officer: email + password, tenant-wide (no contractor)', async () => {
@@ -183,15 +188,18 @@ describe('createUser: tenant and validation', () => {
 })
 
 describe('updateUser', () => {
-  it('a tenant admin cannot update any admin account, themselves included', async () => {
+  it('a company admin can rename and disable another admin, but never disable themselves', async () => {
     w.users.set('admin2', userDoc({ role: 'admin', contractorId: null, email: 'a2@x.com', phone: null }))
-    for (const uid of ['admin', 'admin2']) {
-      await rejects(updateUser(w.deps, admin(), { uid, status: 'disabled' }), 'permission-denied', 'forbidden')
-      await rejects(updateUser(w.deps, admin(), { uid, name: 'New Name' }), 'permission-denied', 'forbidden')
-    }
-    expect(w.users.get('admin2')?.status).toBe('active')
-    expect(w.users.get('admin')?.name).not.toBe('New Name')
-    expect(w.revoked).toHaveLength(0)
+    await updateUser(w.deps, admin(), { uid: 'admin2', name: 'New Name' })
+    expect(w.users.get('admin2')?.name).toBe('New Name')
+    await updateUser(w.deps, admin(), { uid: 'admin2', status: 'disabled' })
+    expect(w.users.get('admin2')?.status).toBe('disabled')
+    expect(w.revoked).toContain('admin2')
+    await rejects(updateUser(w.deps, admin(), { uid: 'admin', status: 'disabled' }), 'failed-precondition', 'self-status')
+    expect(w.users.get('admin')?.status).toBe('active')
+  })
+  it('supervisors and officers cannot touch admins', async () => {
+    await rejects(updateUser(w.deps, caller('officer', 'officer'), { uid: 'admin', name: 'x' }), 'permission-denied', 'forbidden')
   })
   it('a tenant admin still manages every other role', async () => {
     await updateUser(w.deps, admin(), { uid: 'officer', name: 'Olga 2' })
@@ -270,13 +278,13 @@ describe('resetCredential', () => {
   })
   it('rejects cross-tenant targets and self reset', async () => {
     await rejects(resetCredential(w.deps, admin(), { uid: 'foreign', newPassword: 'a-good-password' }), 'permission-denied', 'tenant-mismatch')
-    await rejects(resetCredential(w.deps, admin(), { uid: 'admin', newPassword: 'a-good-password' }), 'permission-denied', 'forbidden')
+    await rejects(resetCredential(w.deps, admin(), { uid: 'admin', newPassword: 'a-good-password' }), 'failed-precondition', 'self-reset')
   })
-  it('a tenant admin cannot reset another admin', async () => {
+  it('a company admin can reset another admin', async () => {
     w.users.set('admin2', userDoc({ role: 'admin', contractorId: null, email: 'a2@x.com', phone: null }))
-    await rejects(resetCredential(w.deps, admin(), { uid: 'admin2', newPassword: 'a-good-password' }), 'permission-denied', 'forbidden')
-    expect(w.revoked).toHaveLength(0)
-    expect(w.users.get('admin2')?.mustChangePassword).toBe(false)
+    await resetCredential(w.deps, admin(), { uid: 'admin2', newPassword: 'a-good-password' })
+    expect(w.revoked).toContain('admin2')
+    expect(w.users.get('admin2')?.mustChangePassword).toBe(true)
   })
   it('officer and driver cannot reset', async () => {
     await rejects(resetCredential(w.deps, caller('officer', 'officer'), { uid: 'sup1', newPassword: 'a-good-password' }), 'permission-denied')
@@ -349,7 +357,7 @@ describe('reissuePin', () => {
 
   it('refuses office staff', async () => {
     await rejects(reissuePin(w.deps, admin(), { uid: 'officer' }), 'failed-precondition', 'not-pin-user')
-    await rejects(reissuePin(w.deps, admin(), { uid: 'admin2' }), 'permission-denied', 'forbidden')
+    await rejects(reissuePin(w.deps, admin(), { uid: 'admin2' }), 'failed-precondition', 'not-pin-user')
   })
 
   it('an account that predates PIN login gets a credential-free Auth user with the same uid and claims', async () => {

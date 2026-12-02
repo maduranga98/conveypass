@@ -16,22 +16,22 @@ describe('permissions matrix', () => {
   })
 
   it('lets only the Super admin create admins and workspaces', () => {
-    expect(web.rolesFor('user.create.admin')).toEqual([])
+    expect(web.rolesFor('user.create.admin')).toEqual(['admin'])
     expect(web.can('superadmin', 'user.create.admin')).toBe(true)
-    expect(web.can('admin', 'user.create.admin')).toBe(false)
+    expect(web.can('admin', 'user.create.admin')).toBe(true)
+    expect(web.can('supervisor', 'user.create.admin')).toBe(false)
     expect(web.can('superadmin', 'workspace.create')).toBe(true)
     expect(web.can('admin', 'workspace.create')).toBe(false)
   })
 
-  it('lets admins create every non-admin role and supervisors only drivers', () => {
-    for (const target of ROLES.filter((r) => r !== 'admin')) {
+  it('lets admins create every role (admins included) and supervisors only drivers', () => {
+    for (const target of ROLES) {
       expect(web.canCreateRole('admin', target)).toBe(true)
       expect(web.canCreateRole('supervisor', target)).toBe(target === 'driver')
       for (const caller of ['officer', 'safety', 'security', 'driver'] as const) {
         expect(web.canCreateRole(caller, target)).toBe(false)
       }
     }
-    expect(web.canCreateRole('admin', 'admin')).toBe(false)
   })
 
   it('gives penalties to the right roles: admin and Safety Officer issue, only admin revokes, only supervisors verify', () => {
