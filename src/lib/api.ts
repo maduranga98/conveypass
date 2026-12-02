@@ -31,6 +31,8 @@ export interface CreateUserPayload {
   phone?: string
   contractorId?: string
   licenseNo?: string
+  /** Drivers only. As typed; the server normalises it. */
+  nicNo?: string
   /** Drivers only. `YYYY-MM-DD`. */
   licenseExpiry?: string
   /** Office staff only. Drivers and security get a server-generated PIN (Module 12). */
@@ -47,6 +49,11 @@ export interface UpdateUserPayload {
   licenseNo?: string | null
   /** Drivers only. `YYYY-MM-DD`; `null` clears it. */
   licenseExpiry?: string | null
+  /** Drivers only. `null` clears it. */
+  nicNo?: string | null
+  /** Admin only, office staff only. A supervisor also needs `contractorId`. */
+  role?: Role
+  contractorId?: string
   /** Drivers only: `tenants/{tenantId}/contractors/{contractorId}/drivers/{uid}.jpg`. */
   photoPath?: string
 }

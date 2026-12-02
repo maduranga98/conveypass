@@ -112,6 +112,7 @@ export interface Driver {
   /** Contact number only (Module 12): optional, never a login. */
   phone: string | null
   licenseNo?: string | null
+  nicNo?: string | null
   /** `YYYY-MM-DD`. Absent or null = not tracked. */
   licenseExpiry?: string | null
   eligibilityStatus?: EligibilityStatus

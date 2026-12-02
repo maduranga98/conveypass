@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidNic, normaliseNic } from './nic.js'
 import { ROLES } from './types.js'
 import { MAX_VEHICLE_TYPES, VEHICLE_TYPE_NAME_MAX, VEHICLE_TYPE_NAME_MIN } from './vehicleTypes.js'
 import { isExpiryDate, MAX_EXPIRY_WARNING_DAYS, MIN_EXPIRY_WARNING_DAYS } from './expiry.js'
@@ -25,6 +26,8 @@ import { PENALTY_NOTE_MAX, PENALTY_REASON_MAX, PENALTY_REASON_MIN, PENALTY_TYPE_
 const name = z.string().trim().min(1).max(100)
 /** A calendar date, `YYYY-MM-DD`. */
 const expiryDate = z.string().refine(isExpiryDate, 'invalid date')
+/** Sri Lankan NIC (9 digits + V/X, or 12 digits), stored uppercase without spaces. */
+const nicNumber = z.string().trim().refine(isValidNic, 'invalid NIC').transform(normaliseNic)
 
 export const createUserSchema = z.object({
   role: z.enum(ROLES),
@@ -34,6 +37,8 @@ export const createUserSchema = z.object({
   contractorId: z.string().trim().min(1).max(128).optional(),
   licenseNo: z.string().trim().max(30).optional(),
   licenseExpiry: expiryDate.optional(),
+  /** Drivers only. */
+  nicNo: nicNumber.optional(),
   /** Staff only. Drivers and security get a server-generated PIN (Module 12) and must not send one. */
   password: z.string().min(1).max(128).optional(),
 })
@@ -50,6 +55,11 @@ export const updateUserSchema = z
     licenseNo: z.string().trim().max(30).nullable().optional(),
     /** Drivers only. `YYYY-MM-DD`; `null` clears it. */
     licenseExpiry: expiryDate.nullable().optional(),
+    /** Drivers only. `null` clears it. */
+    nicNo: nicNumber.nullable().optional(),
+    /** Admin only: change an office staff member's role. Becoming a supervisor needs `contractorId`. */
+    role: z.enum(ROLES).optional(),
+    contractorId: z.string().trim().min(1).max(128).optional(),
     /** Drivers only. Must equal the canonical Storage path; checked against the target in core. */
     photoPath: z.string().max(300).optional(),
   })
@@ -60,6 +70,8 @@ export const updateUserSchema = z
       v.status !== undefined ||
       v.licenseNo !== undefined ||
       v.licenseExpiry !== undefined ||
+      v.nicNo !== undefined ||
+      v.role !== undefined ||
       v.photoPath !== undefined,
     { message: 'Nothing to update' },
   )

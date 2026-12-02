@@ -11,6 +11,7 @@ import { createUser, updateUser } from '@/lib/api'
 import { formatPhone, normalisePhone } from '@/lib/credentials'
 import { apiErrorMessage } from '@/lib/errors'
 import { isExpiryDate } from '@/lib/expiry'
+import { isValidNic, normaliseNic } from '@/lib/nic'
 import { driverPhotoPath } from '@/lib/photoPath'
 import { strings } from '@/lib/strings'
 import { useSession } from '@/features/auth/useAuth'
@@ -62,6 +63,7 @@ const schema = z
     name: z.string().trim().min(1, t.nameRequired).max(100),
     phone: z.string().trim(),
     contractorId: z.string(),
+    nicNo: z.string().trim().max(20),
     licenseNo: z.string().trim().max(30),
     licenseExpiry: z.string(),
   })
@@ -85,6 +87,7 @@ function DriverForm({ scope, target, onClose, onCreated }: Omit<Props, 'target'>
           const issue = (path: keyof Values, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
           // Contact number only: optional, not unique, never a login.
           if (v.phone !== '' && !normalisePhone(v.phone)) issue('phone', strings.auth.invalidPhone)
+          if (v.nicNo !== '' && !isValidNic(v.nicNo)) issue('nicNo', t.nicInvalid)
           if (v.licenseExpiry === '') issue('licenseExpiry', strings.eligibility.required)
           else if (!isExpiryDate(v.licenseExpiry)) issue('licenseExpiry', strings.eligibility.invalid)
           if (existing) return
@@ -107,6 +110,7 @@ function DriverForm({ scope, target, onClose, onCreated }: Omit<Props, 'target'>
       name: existing?.name ?? '',
       phone: existing ? formatPhone(existing.phone) : '',
       contractorId: '',
+      nicNo: existing?.nicNo ?? '',
       licenseNo: existing?.licenseNo ?? '',
       licenseExpiry: existing?.licenseExpiry ?? '',
     },
@@ -130,6 +134,7 @@ function DriverForm({ scope, target, onClose, onCreated }: Omit<Props, 'target'>
   const submit = async (v: Values) => {
     setFormError(null)
     const licenseNo = v.licenseNo.trim()
+    const nicNo = v.nicNo.trim() === '' ? '' : normaliseNic(v.nicNo)
     try {
       if (existing) {
         const photoOk = await uploadAndAttach(existing.id, existing.contractorId)
@@ -137,10 +142,12 @@ function DriverForm({ scope, target, onClose, onCreated }: Omit<Props, 'target'>
         const phone = v.phone.trim() === '' ? null : normalisePhone(v.phone)
         const phoneChanged = phone !== (existing.phone ?? null)
         const expiryChanged = v.licenseExpiry !== (existing.licenseExpiry ?? '')
-        if (name !== existing.name || licenseNo !== (existing.licenseNo ?? '') || phoneChanged || expiryChanged) {
+        const nicChanged = nicNo !== (existing.nicNo ?? '')
+        if (name !== existing.name || nicChanged || licenseNo !== (existing.licenseNo ?? '') || phoneChanged || expiryChanged) {
           await updateUser({
             uid: existing.id,
             ...(name !== existing.name ? { name } : {}),
+            ...(nicChanged ? { nicNo: nicNo || null } : {}),
             ...(licenseNo !== (existing.licenseNo ?? '') ? { licenseNo: licenseNo || null } : {}),
             ...(expiryChanged ? { licenseExpiry: v.licenseExpiry } : {}),
             ...(phoneChanged ? { phone: phone === null ? null : v.phone } : {}), // as typed: the server normalises it
@@ -159,6 +166,7 @@ function DriverForm({ scope, target, onClose, onCreated }: Omit<Props, 'target'>
         // Contact number as typed (the server normalises it); optional. No password: the server makes the PIN.
         ...(v.phone.trim() ? { phone: v.phone } : {}),
         contractorId,
+        ...(nicNo ? { nicNo } : {}),
         ...(licenseNo ? { licenseNo } : {}),
         licenseExpiry: v.licenseExpiry,
       })
@@ -209,6 +217,8 @@ function DriverForm({ scope, target, onClose, onCreated }: Omit<Props, 'target'>
           ))}
         </Select>
       )}
+
+      <Input label={t.nicNo} optional autoComplete="off" hint={t.nicHint} error={errors.nicNo?.message} {...register('nicNo')} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label={t.licenseNo} optional autoComplete="off" error={errors.licenseNo?.message} {...register('licenseNo')} />

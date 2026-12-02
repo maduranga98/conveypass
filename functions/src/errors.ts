@@ -11,6 +11,8 @@ export type Reason =
   | 'email-exists'
   | 'self-status'
   | 'self-reset'
+  | 'self-role'
+  | 'role-change-unsupported'
   | 'recent-login-required'
   | 'plate-exists'
   | 'invalid-type'

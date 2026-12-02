@@ -79,7 +79,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
           (!eligibility || eligibilityOf(d) === eligibility) &&
           (!contractorId || d.contractorId === contractorId) &&
           matchesSearch(
-            [d.name, d.phone, formatPhone(d.phone), d.licenseNo ?? '', ...(vehiclesByDriver.get(d.id) ?? []).map((v) => `${v.plateNo} ${v.plateKey}`)].join(' '),
+            [d.name, d.phone, formatPhone(d.phone), d.licenseNo ?? '', d.nicNo ?? '', ...(vehiclesByDriver.get(d.id) ?? []).map((v) => `${v.plateNo} ${v.plateKey}`)].join(' '),
             search,
           ),
       ),

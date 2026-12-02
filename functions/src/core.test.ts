@@ -254,8 +254,10 @@ describe('updateUser', () => {
     await rejects(updateUser(w.deps, admin(), { uid: 'drv1', phone: '123' }), 'invalid-argument')
     await rejects(updateUser(w.deps, admin(), { uid: 'drv1' }), 'invalid-argument')
   })
-  it('does not accept role or tenant changes', async () => {
-    await updateUser(w.deps, admin(), { uid: 'drv1', name: 'Same', role: 'admin', tenantId: 'T2' })
+  it('never accepts a tenant change, and a driver cannot be given another role', async () => {
+    await updateUser(w.deps, admin(), { uid: 'drv1', name: 'Same', tenantId: 'T2' })
+    expect(w.users.get('drv1')).toMatchObject({ role: 'driver', tenantId: 'T1' })
+    await rejects(updateUser(w.deps, admin(), { uid: 'drv1', role: 'admin' }), 'failed-precondition', 'role-change-unsupported')
     expect(w.users.get('drv1')).toMatchObject({ role: 'driver', tenantId: 'T1' })
   })
 })
@@ -416,6 +418,76 @@ describe('revealPin', () => {
     expect(openPin(sealed, 'u1', 3, TEST_PEPPER)).toBeNull()
     expect(openPin(sealed, 'u1', 2, `${TEST_PEPPER}-other`)).toBeNull()
     expect(openPin('not base64 !!', 'u1', 2, TEST_PEPPER)).toBeNull()
+  })
+})
+
+describe('driver NIC number', () => {
+  it('createUser(driver) stores a normalised NIC; invalid or non-driver NICs are refused', async () => {
+    const { uid } = await createUser(w.deps, admin(), { ...driverInput, nicNo: ' 1990-1234 5678 ' })
+    expect(w.drivers.get(uid)?.nicNo).toBe('199012345678')
+    const old = await createUser(w.deps, sup1(), { ...driverInput, nicNo: '123456789v' })
+    expect(w.drivers.get(old.uid)?.nicNo).toBe('123456789V')
+    await rejects(createUser(w.deps, admin(), { ...driverInput, nicNo: '12345' }), 'invalid-argument')
+    await rejects(createUser(w.deps, admin(), { ...staffInput, email: 'o3@x.com', nicNo: '123456789V' }), 'invalid-argument', 'invalid-input')
+  })
+  it('a driver created without a NIC has none; updateUser adds, changes and clears it (drivers only)', async () => {
+    expect(w.drivers.get('drv1')).not.toHaveProperty('nicNo')
+    await updateUser(w.deps, sup1(), { uid: 'drv1', nicNo: '199012345678' })
+    expect(w.drivers.get('drv1')?.nicNo).toBe('199012345678')
+    expect(w.audits.at(-1)?.meta).toMatchObject({ nicNo: true })
+    await updateUser(w.deps, sup1(), { uid: 'drv1', nicNo: null })
+    expect(w.drivers.get('drv1')?.nicNo).toBeNull()
+    await rejects(updateUser(w.deps, sup1(), { uid: 'drv1', nicNo: 'bad' }), 'invalid-argument')
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', nicNo: '123456789V' }), 'invalid-argument', 'invalid-input')
+  })
+})
+
+describe('updateUser: change role', () => {
+  it('admin changes officer to safety: users doc, claims, revoked tokens and audit', async () => {
+    await updateUser(w.deps, admin(), { uid: 'officer', role: 'safety' })
+    expect(w.users.get('officer')).toMatchObject({ role: 'safety', contractorId: null })
+    expect(w.claims.get('officer')).toEqual({ role: 'safety', tenantId: 'T1' })
+    expect(w.revoked).toContain('officer')
+    expect(w.audits.at(-1)).toMatchObject({ action: 'user.changeRole', targetId: 'officer', meta: { fromRole: 'officer', toRole: 'safety' } })
+  })
+  it('becoming a supervisor needs an active contractor of the same tenant; leaving supervisor clears it', async () => {
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', role: 'supervisor' }), 'invalid-argument', 'invalid-input')
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', role: 'supervisor', contractorId: 'CS' }), 'failed-precondition', 'contractor-invalid')
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', role: 'supervisor', contractorId: 'CX' }), 'permission-denied', 'tenant-mismatch')
+    await updateUser(w.deps, admin(), { uid: 'officer', role: 'supervisor', contractorId: 'C2' })
+    expect(w.users.get('officer')).toMatchObject({ role: 'supervisor', contractorId: 'C2' })
+    expect(w.claims.get('officer')).toEqual({ role: 'supervisor', tenantId: 'T1', contractorId: 'C2' })
+    await updateUser(w.deps, admin(), { uid: 'officer', role: 'officer' })
+    expect(w.users.get('officer')?.contractorId).toBeNull()
+    expect(w.claims.get('officer')).toEqual({ role: 'officer', tenantId: 'T1' })
+  })
+  it('refuses a contractor with a non-supervisor role, or without a role change', async () => {
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', role: 'safety', contractorId: 'C1' }), 'invalid-argument', 'invalid-input')
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', contractorId: 'C1' }), 'invalid-argument', 'invalid-input')
+  })
+  it('never your own role; never drivers, security or yard accounts, in either direction', async () => {
+    await rejects(updateUser(w.deps, admin(), { uid: 'admin', role: 'officer' }), 'failed-precondition', 'self-role')
+    for (const uid of ['drv1', 'sec', 'yard1']) {
+      await rejects(updateUser(w.deps, admin(), { uid, role: 'officer' }), 'failed-precondition', 'role-change-unsupported')
+    }
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', role: 'security' }), 'failed-precondition', 'role-change-unsupported')
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', role: 'driver' }), 'failed-precondition', 'role-change-unsupported')
+    expect(w.users.get('officer')?.role).toBe('officer')
+  })
+  it('only an admin may change a role', async () => {
+    await rejects(updateUser(w.deps, caller('officer', 'officer'), { uid: 'safe1', role: 'officer' }), 'permission-denied', 'forbidden')
+    await rejects(updateUser(w.deps, sup1(), { uid: 'drv1', role: 'officer' }), 'permission-denied', 'forbidden')
+  })
+  it('restores the old claims when the Firestore write fails', async () => {
+    w.claims.set('officer', { role: 'officer', tenantId: 'T1' })
+    const original = w.deps.data.updateUserWithAudit
+    w.deps.data.updateUserWithAudit = async () => {
+      throw new Error('boom')
+    }
+    await rejects(updateUser(w.deps, admin(), { uid: 'officer', role: 'safety' }), 'internal')
+    w.deps.data.updateUserWithAudit = original
+    expect(w.claims.get('officer')).toEqual({ role: 'officer', tenantId: 'T1' })
+    expect(w.users.get('officer')?.role).toBe('officer')
   })
 })
 

@@ -19,6 +19,7 @@ client's staff or the contractor's supervisor register.
 | **PIN sign-in** (drivers and security): an HMAC-SHA256 of the 8-digit PIN under a secret key (never the PIN itself) | drivers, security | identify who typed the PIN | Firestore (`pinIndex`) | nobody in the app (server only). The PIN is shown once to the admin or supervisor who issued it and is never stored, logged or shown again. |
 | **Sign-in throttling**: keyed hashes (HMAC) of the network address and of a random device id, with failure counts and lock times | anyone who tries a PIN | stop PIN guessing | Firestore (`pinAttempts`), deleted by a time-to-live policy about 2 days after use | nobody in the app (server only) |
 | **Known devices** (up to 5): a hash of the random device id, first and last seen; last sign-in time | drivers, security | show "Last signed in" and the number of phones; tell admins when a guard signs in on a new phone | Firestore (`users`) | Admin; supervisors for their drivers; the person |
+| Driver NIC number (optional) | drivers | identify the driver | Firestore (`drivers`) | Admin, officers and security (tenant), the contractor's supervisor, the driver |
 | Driver licence number (optional) | drivers | identify the driver at the gate | Firestore (`drivers`) | Admin, officers and security (tenant), the contractor's supervisor, the driver |
 | **Driver photo** (optional) | drivers | the guard compares the face with the person at the gate | Cloud Storage, `tenants/<tenant>/contractors/<contractor>/drivers/<id>.jpg` | Admin, officers, security, the contractor's supervisor, the driver |
 | Vehicle plate, type, make and model | vehicles (and so their owners) | the pass | Firestore (`vehicles`, `passes`) | Admin, officers, security, the contractor's supervisor, drivers assigned to the vehicle |
@@ -56,7 +57,7 @@ Cloud) acts as processor; reCAPTCHA (App Check) is used to tell the real app fro
 
 - Alerts are opt-in per device; they can be switched off in *Settings* at any time.
 - Location is only collected when the client enables it; the browser asks first.
-- Access and correction: a person asks their supervisor or the client's admin, who can edit their name, phone and licence number.
+- Access and correction: a person asks their supervisor or the client's admin, who can edit their name, phone, NIC and licence number.
 - Removal: accounts are disabled rather than deleted so past decisions stay explainable; photos can be removed by retention. If the client must erase a person completely, that is a manual operator task (users, drivers, photos in Storage, audit entries mention user ids): agree the procedure with your legal adviser first.
 
 ## Points the client should decide

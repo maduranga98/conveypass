@@ -538,8 +538,8 @@ export async function createUser(deps: Deps, caller: Caller, raw: unknown): Prom
     throw fail('invalid-argument', 'invalid-input', 'contractorId is not allowed for this role')
   }
 
-  if ((input.licenseNo !== undefined || input.licenseExpiry !== undefined) && input.role !== 'driver') {
-    throw fail('invalid-argument', 'invalid-input', 'Only drivers have a licence number')
+  if ((input.licenseNo !== undefined || input.licenseExpiry !== undefined || input.nicNo !== undefined) && input.role !== 'driver') {
+    throw fail('invalid-argument', 'invalid-input', 'Only drivers have a licence number or NIC')
   }
 
   if (isPinRole(input.role)) return createPinUser(deps, caller, input, contractorId)
@@ -589,7 +589,7 @@ export async function createUser(deps: Deps, caller: Caller, raw: unknown): Prom
 async function createPinUser(
   deps: Deps,
   caller: Caller,
-  input: { role: Role; name: string; email?: string | undefined; phone?: string | undefined; password?: string | undefined; licenseNo?: string | undefined; licenseExpiry?: string | undefined },
+  input: { role: Role; name: string; email?: string | undefined; phone?: string | undefined; password?: string | undefined; licenseNo?: string | undefined; licenseExpiry?: string | undefined; nicNo?: string | undefined },
   contractorId: string | null,
 ): Promise<{ uid: string; pin: string }> {
   if (input.email !== undefined || input.password !== undefined) {
@@ -620,6 +620,7 @@ async function createPinUser(
             phone,
             status: 'active',
             ...(input.licenseNo ? { licenseNo: input.licenseNo } : {}),
+            ...(input.nicNo ? { nicNo: input.nicNo } : {}),
             ...(input.licenseExpiry && eligibility
               ? {
                   licenseExpiry: input.licenseExpiry,
@@ -661,6 +662,9 @@ async function createPinUser(
 
 // ---- updateUser ----------------------------------------------------------------------------
 
+/** Office staff sign in with email + password, so they can swap roles without touching credentials. PIN roles cannot. */
+const ROLE_CHANGE_ROLES: readonly Role[] = ['admin', 'officer', 'supervisor', 'safety']
+
 export async function updateUser(deps: Deps, caller: Caller, raw: unknown): Promise<{ ok: true }> {
   const input = parse(updateUserSchema, raw)
   await requireActiveCaller(deps, caller)
@@ -675,12 +679,37 @@ export async function updateUser(deps: Deps, caller: Caller, raw: unknown): Prom
   const authPatch: { displayName?: string; disabled?: boolean } = {}
   const meta: AuditEntry['meta'] = {}
 
+  // Role change (admin only, office staff only). Claims, the users doc and the contractor move together.
+  let newClaims: Claims | null = null
+  if (input.role !== undefined && input.role !== target.role) {
+    if (!can(caller.role, 'user.changeRole')) throw fail('permission-denied', 'forbidden', 'You are not allowed to change roles')
+    if (input.uid === caller.uid) throw fail('failed-precondition', 'self-role', 'You cannot change your own role')
+    if (!ROLE_CHANGE_ROLES.includes(target.role) || !ROLE_CHANGE_ROLES.includes(input.role)) {
+      throw fail('failed-precondition', 'role-change-unsupported', 'This role cannot be changed')
+    }
+    let contractorId: string | null = null
+    if (input.role === 'supervisor') {
+      if (!input.contractorId) throw fail('invalid-argument', 'invalid-input', 'contractorId is required for a supervisor')
+      await requireActiveContractor(deps, caller, input.contractorId)
+      contractorId = input.contractorId
+    } else if (input.contractorId !== undefined) {
+      throw fail('invalid-argument', 'invalid-input', 'contractorId is not allowed for this role')
+    }
+    patch.role = input.role
+    patch.contractorId = contractorId
+    newClaims = claimsOf({ role: input.role, tenantId: target.tenantId, contractorId })
+    meta.fromRole = target.role
+    meta.toRole = input.role
+  } else if (input.contractorId !== undefined) {
+    throw fail('invalid-argument', 'invalid-input', 'contractorId is only used with a role change')
+  }
+
   const driverPatch: Partial<DriverData> = {}
   if (
-    (input.licenseNo !== undefined || input.licenseExpiry !== undefined || input.photoPath !== undefined) &&
+    (input.licenseNo !== undefined || input.licenseExpiry !== undefined || input.nicNo !== undefined || input.photoPath !== undefined) &&
     target.role !== 'driver'
   ) {
-    throw fail('invalid-argument', 'invalid-input', 'Only drivers have a licence number, licence expiry or photo')
+    throw fail('invalid-argument', 'invalid-input', 'Only drivers have a licence number, NIC, licence expiry or photo')
   }
 
   if (input.name !== undefined && input.name !== target.name) {
@@ -717,6 +746,10 @@ export async function updateUser(deps: Deps, caller: Caller, raw: unknown): Prom
     driverPatch.licenseNo = input.licenseNo
     meta.licenseNo = true
   }
+  if (input.nicNo !== undefined && (input.nicNo ?? null) !== (driverDoc?.nicNo ?? null)) {
+    driverPatch.nicNo = input.nicNo
+    meta.nicNo = true
+  }
   if (input.licenseExpiry !== undefined && (input.licenseExpiry ?? null) !== (driverDoc?.licenseExpiry ?? null)) {
     const ctx = await eligibilityContext(deps, target.tenantId)
     driverPatch.licenseExpiry = input.licenseExpiry
@@ -745,6 +778,14 @@ export async function updateUser(deps: Deps, caller: Caller, raw: unknown): Prom
 
   if (patch.status === 'disabled') await deps.auth.revokeRefreshTokens(input.uid)
 
+  if (newClaims) {
+    try {
+      await deps.auth.setCustomUserClaims(input.uid, newClaims)
+    } catch {
+      throw fail('internal', 'internal', 'Could not update user')
+    }
+  }
+
   try {
     // Drivers that predate Module 2 have no `drivers` doc yet: create it from the user doc on first edit.
     const backfill: DriverData | undefined =
@@ -760,12 +801,16 @@ export async function updateUser(deps: Deps, caller: Caller, raw: unknown): Prom
     await deps.data.updateUserWithAudit(
       input.uid,
       patch,
-      audit(caller, statusAction ?? 'user.update', input.uid, meta),
+      audit(caller, newClaims ? 'user.changeRole' : (statusAction ?? 'user.update'), input.uid, meta),
       target.role === 'driver' ? { patch: driverPatch, ...(backfill ? { backfill } : {}) } : undefined,
     )
   } catch {
+    // The users doc is the source of truth: put the old claims back so the two never disagree.
+    if (newClaims) await deps.auth.setCustomUserClaims(input.uid, claimsOf(target)).catch(() => undefined)
     throw fail('internal', 'internal', 'Could not update user')
   }
+  // The person's current token still carries the old claims: force a fresh one.
+  if (newClaims) await deps.auth.revokeRefreshTokens(input.uid).catch(() => undefined)
   return { ok: true }
 }
 
