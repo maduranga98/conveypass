@@ -24,6 +24,8 @@ export const PERMISSIONS = {
   'user.create.yard': ['admin'],
   'user.create.driver': ['admin', 'supervisor'],
   'user.manage': ['admin', 'supervisor'],
+  // Change a staff member's role (office staff only; never your own, never a driver, security or yard account).
+  'user.changeRole': ['admin'],
   'user.pin.reissue': ['admin', 'supervisor'],
   // View a driver's or guard's current PIN (sealed copy; accounts issued before this existed must be reissued).
   'user.pin.view': ['admin', 'supervisor'],

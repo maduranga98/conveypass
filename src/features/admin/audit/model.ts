@@ -86,6 +86,8 @@ export function summarise(e: Pick<AuditEntry, 'action' | 'targetType' | 'meta'>)
   switch (e.action) {
     case 'user.create':
       return [m.role && `Role: ${String(m.role)}`].filter(Boolean).join('') || 'New account'
+    case 'user.changeRole':
+      return m.fromRole && m.toRole ? `Role: ${String(m.fromRole)} → ${String(m.toRole)}` : 'Role changed'
     case 'user.update': {
       const changed = trueKeys(m)
       return changed.length > 0 ? `Changed: ${changed.join(', ')}` : 'Profile changed'

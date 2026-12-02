@@ -101,6 +101,8 @@ export interface DriverData {
   /** Contact number only (Module 12): optional, not unique, never a login. */
   phone: string | null
   licenseNo?: string | null
+  /** National identity card number, uppercase, no spaces. Optional (drivers that predate it have none). */
+  nicNo?: string | null
   /** `YYYY-MM-DD`. Absent = not tracked. */
   licenseExpiry?: string | null
   /** Denormalised from `licenseExpiry` (callables and the daily job). */

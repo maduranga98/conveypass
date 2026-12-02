@@ -51,6 +51,10 @@ function Body({ scope, driver, contractorName }: { scope: Scope; driver: WithId<
           <dd className="font-mono font-medium text-slate-900">{driver.phone ? formatPhone(driver.phone) : strings.common.none}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-slate-500">{t.detail.nicNo}</dt>
+          <dd className="font-mono font-medium text-slate-900">{driver.nicNo || strings.common.none}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
           <dt className="text-slate-500">{t.detail.licenseNo}</dt>
           <dd className="font-medium text-slate-900">{driver.licenseNo || strings.common.none}</dd>
         </div>
