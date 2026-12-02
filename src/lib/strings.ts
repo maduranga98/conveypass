@@ -2204,8 +2204,8 @@ export const strings = {
     },
     settings: {
       adminsTitle: 'Admins',
-      adminsHint: 'Read only. Admin accounts are managed by ConvoyPass.',
-      adminsNote: 'To add or reset an admin, contact your ConvoyPass administrator.',
+      adminsHint: 'Everyone who can manage this workspace. Add or edit admins in Users.',
+      adminsNote: 'You cannot disable or reset your own account. Ask another admin.',
       adminsEmpty: 'No admins found.',
       adminsLoadFailed: 'Could not load the admins.',
       title: 'Settings',
@@ -2275,8 +2275,6 @@ export const strings = {
       devices: (n: number) => `${n} ${n === 1 ? 'phone' : 'phones'}`,
       pinSignIn: 'Signs in with a PIN',
       mustChange: 'Must change password',
-      managedBy: 'Managed by ConvoyPass',
-      adminNote: 'To add or reset an admin, contact your ConvoyPass administrator.',
       count: (n: number) => `${n} ${n === 1 ? 'user' : 'users'}`,
     },
     createUser: {

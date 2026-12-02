@@ -13,8 +13,8 @@ export const ROLE_HOME: Record<Role, string> = {
   yard: '/yard',
 }
 
-/** Roles a tenant admin may create. Admins are created by the platform super admin only (Module 10). */
-export const CREATABLE_ROLES: readonly Role[] = ROLES.filter((r) => r !== 'admin')
+/** Roles a tenant admin may create: every role, other company admins included (listed last, so the default stays Officer). */
+export const CREATABLE_ROLES: readonly Role[] = [...ROLES.filter((r) => r !== 'admin'), 'admin']
 
 export const STAFF_ROLES: readonly Role[] = ['admin', 'officer', 'supervisor', 'safety', 'security', 'yard']
 

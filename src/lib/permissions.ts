@@ -14,8 +14,8 @@ export const PERMISSIONS = {
   // Platform level: scripts and the /platform console only. A tenant role can never hold these.
   'workspace.create': ['superadmin'],
   'workspace.admin.manage': ['superadmin'],
-  // Accounts. Admins are created, reset, disabled by the Super admin only (nobody manages themselves).
-  'user.create.admin': ['superadmin'],
+  // Accounts. Admins are created by the Super admin or by a company admin (never self-managed except own name).
+  'user.create.admin': ['superadmin', 'admin'],
   'user.create.officer': ['admin'],
   'user.create.supervisor': ['admin'],
   'user.create.safety': ['admin'],
