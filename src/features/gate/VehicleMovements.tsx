@@ -13,6 +13,7 @@ import { strings } from '@/lib/strings'
 import { dwellLimitHoursOf, gateTimeEndsAt, withinGateTime } from '@/lib/visitLogic'
 import type { GateDef } from '@/lib/gates'
 import type { PassWithId } from '@/types/passes'
+import type { EntryBlock } from './gateResult'
 import { pendingMovements, useOfflineQueue } from './gateQueue'
 import { useCheckInVisit, useCheckOutVisit } from './useGateActions'
 import { useVehicleVisits } from './useVehicleVisits'
@@ -31,6 +32,8 @@ interface Props {
   online?: boolean
   /** Admin, officer and supervisor only look. */
   readOnly: boolean
+  /** A banned vehicle, contractor or driver: no new entry (the server refuses too). Leaving stays possible. */
+  banned?: EntryBlock | null
 }
 
 /**
@@ -38,7 +41,7 @@ interface Props {
  * from the plate or QR alone. Inside -> CHECK OUT. Outside -> CHECK IN AGAIN while the gate time (16 h from the first
  * check-in by default) lasts, otherwise "no more entries". Check-out is always possible. No PIN: the driver is the one on the pass.
  */
-export function VehicleMovements({ vehicleId, plateNo, pass, gate, readOnly }: Props) {
+export function VehicleMovements({ vehicleId, plateNo, pass, gate, readOnly, banned = null }: Props) {
   const { claims, uid } = useSession()
   const queued = useOfflineQueue(uid)
   const waiting = pendingMovements(queued, vehicleId)
@@ -122,6 +125,12 @@ export function VehicleMovements({ vehicleId, plateNo, pass, gate, readOnly }: P
       </ol>
       {firstIn !== null && <p className="text-sm font-semibold text-slate-800">{gateOpen ? t.endsAt(hhmm(gateTimeEndsAt(firstIn, hours)), hours) : t.over(hours)}</p>}
 
+      {banned && (
+        <section role="alert" className="space-y-1 rounded-xl bg-danger-strong px-3 py-3 text-on-solid">
+          <p className="flex items-center gap-2 text-xl font-black"><OctagonX aria-hidden className="size-6" />{t.blocked}</p>
+          <p className="text-base font-semibold">{t.banned[banned]}</p>
+        </section>
+      )}
       {error && <NotificationBanner tone="error" size="lg" role="alert">{error}</NotificationBanner>}
       {refusal && (
         <section role="alert" className="space-y-1 rounded-xl bg-danger-strong px-3 py-3 text-on-solid">
@@ -147,7 +156,8 @@ export function VehicleMovements({ vehicleId, plateNo, pass, gate, readOnly }: P
               {busy ? t.checkingOut : t.checkOut}
             </button>
           ) : (
-            gateOpen && (
+            gateOpen &&
+            !banned && (
               <button type="button" onClick={() => void checkInAgain()} disabled={busy} aria-busy={busy} className={`${buttonCls} bg-success-strong text-on-solid hover:bg-success-hover`}>
                 <DoorOpen aria-hidden className="size-8" />
                 {busy ? t.checkingIn : t.checkInAgain}

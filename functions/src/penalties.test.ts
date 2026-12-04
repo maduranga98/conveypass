@@ -85,6 +85,11 @@ describe('issuePenalty', () => {
     expect(stored()).toMatchObject({ target: { driverId: 'drv1', vehicleId: VID }, targetLabels: { driverName: 'Dan Driver' }, issuedBy: { role: 'admin' } })
   })
 
+  it('an officer can issue too, recorded with their role', async () => {
+    await issue(caller('officer', 'officer'))
+    expect(stored()).toMatchObject({ issuedBy: { uid: 'officer', role: 'officer' } })
+  })
+
   it('fixed duration stores the END of that day in the company timezone; a past date is refused', async () => {
     // NOW = 2023-11-15 03:43 in Colombo (UTC+5:30). End of 2023-11-15 there = 2023-11-15 18:29:59.999 UTC.
     await issue(safety(), { duration: { kind: 'fixed', endDate: '2023-11-15' } })
@@ -93,8 +98,8 @@ describe('issuePenalty', () => {
     await rejects(issue(safety(), { penaltyId: PID2, duration: { kind: 'fixed', endDate: '2023-13-45' } }), 'invalid-argument')
   })
 
-  it('only admin and Safety Officer may issue', async () => {
-    for (const c of [sup1(), caller('officer', 'officer'), caller('sec', 'security'), caller('drv1', 'driver', 'C1')]) {
+  it('only admin, officer and Safety Officer may issue', async () => {
+    for (const c of [sup1(), caller('sec', 'security'), caller('drv1', 'driver', 'C1')]) {
       await rejects(issue(c), 'permission-denied', 'forbidden')
     }
     expect(w.penalties.size).toBe(0)

@@ -8,7 +8,7 @@ import { SettingsCard, settingsRowClass } from './SettingsCard'
 const t = strings.admin.unloadLocations
 
 /**
- * The named places the Yard Officer picks from (a dropdown) when a vehicle is unloaded. Optional: with no places the officer
+ * The named places the Yard Supervisor picks from (a dropdown) when a vehicle is unloaded. Optional: with no places the officer
  * types one, and "Other place" always lets them type a place that is not on the list. Names are stored as written.
  */
 export function UnloadLocationsEditor({ items, onChange, showErrors }: { items: string[]; onChange: (items: string[]) => void; showErrors: boolean }) {

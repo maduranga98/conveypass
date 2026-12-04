@@ -179,7 +179,7 @@ export interface TenantData {
   dwellLimitHours?: number
   /** Qualifications every driver must hold (each valid `validMonths`, default 12). Falls back to the defaults when never saved. */
   qualificationTypes?: QualificationTypeDef[]
-  /** Named unloading places for the Yard Officer's dropdown (Settings > Gate). Absent or empty = none; the officer types the place. */
+  /** Named unloading places for the Yard Supervisor's dropdown (Settings > Gate). Absent or empty = none; the officer types the place. */
   unloadLocations?: string[]
   /** Gate passes: issue the month's pass to every qualified pairing at month rollover (default off = the Company Admin selects). */
   autoIssueGatePasses?: boolean
@@ -374,7 +374,7 @@ export interface PenaltyData {
   typeId: string
   typeName: string
   duration: PenaltyDurationMs
-  issuedBy: { uid: string; name: string; role: 'admin' | 'safety' }
+  issuedBy: { uid: string; name: string; role: 'admin' | 'officer' | 'safety' }
   issuedAt: number
   reason: string
   /** Storage path (never a URL): `tenants/{tenantId}/penalties/{penaltyId}/evidence.jpg`. */
@@ -417,7 +417,7 @@ export interface InspectionData {
 
 /**
  * `visits/{vis_…}`: one vehicle visit with three timestamped stages. Times are milliseconds here (stored as Timestamps).
- * Plate and driver name are copied at check-in so the Yard Officer and the gate lists need no other collection.
+ * Plate and driver name are copied at check-in so the Yard Supervisor and the gate lists need no other collection.
  * Only callables write it (clients read, rules); `status` is derived from `checkOut` and written with it.
  */
 export interface VisitData {
@@ -440,7 +440,7 @@ export interface VisitData {
     gateLocation: string | null
     requestId: string
   }
-  /** null until the Yard Officer logs it; re-logging replaces it (every change is audited). */
+  /** null until the Yard Supervisor logs it; re-logging replaces it (every change is audited). */
   unloadingCheck: {
     performed: true
     timestamp: number

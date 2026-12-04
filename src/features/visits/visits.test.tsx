@@ -125,7 +125,7 @@ describe('check-out (security)', () => {
   })
 })
 
-describe('unloading check (Yard Officer)', () => {
+describe('unloading check (Yard Supervisor)', () => {
   beforeEach(() => {
     role = 'yard'
     active = [visit('vis_a', 'WP LJ-4821'), visit('vis_b', 'CAB-1', { unloadingCheck: { performed: true, timestamp: ts(WHEN), dateKey: '20260310', officerUserId: 'y', officerName: 'Yard', unloaded: true, unloadLocation: 'Bay 3' } })]
@@ -268,7 +268,7 @@ describe('visit timeline', () => {
     expect(screen.queryByText('Still on site')).not.toBeInTheDocument()
   })
 
-  describe('offline queue (Yard Officer)', () => {
+  describe('offline queue (Yard Supervisor)', () => {
     beforeEach(() => {
       role = 'yard'
       active = [visit('vis_a', 'WP LJ-4821')]

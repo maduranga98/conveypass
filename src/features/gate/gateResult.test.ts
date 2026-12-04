@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canCheckIn, canDeny, computeGateResult, gateTone, type GateInputs } from './gateResult'
+import { canCheckIn, canDeny, computeGateResult, entryBlock, gateTone, type GateInputs } from './gateResult'
 
 const TODAY = '20260310'
 const base: GateInputs = {
@@ -63,5 +63,18 @@ describe('computeGateResult', () => {
       expect(gateTone(kind)).toBe('red')
     }
     expect(canCheckIn({ kind: 'already_checked_in', pendingSync: false })).toBe(false)
+  })
+})
+
+describe('entryBlock (re-entry of a vehicle that already checked in)', () => {
+  const ok = { vehicle: { status: 'active' as const, assignedDriverIds: ['d1'] }, contractor: { status: 'active' as const }, driver: { status: 'active' as const }, passDriverId: 'd1' }
+  it('lets an eligible vehicle back in', () => expect(entryBlock(ok)).toBeNull())
+  it('blocks a banned vehicle and a suspended contractor', () => {
+    expect(entryBlock({ ...ok, vehicle: { status: 'suspended', assignedDriverIds: ['d1'] } })).toBe('vehicle_suspended')
+    expect(entryBlock({ ...ok, contractor: { status: 'suspended' } })).toBe('contractor_suspended')
+  })
+  it('blocks the vehicle while its banned driver is still its driver, not once replaced', () => {
+    expect(entryBlock({ ...ok, driver: { status: 'disabled' } })).toBe('driver_suspended')
+    expect(entryBlock({ ...ok, driver: { status: 'disabled' }, vehicle: { status: 'active', assignedDriverIds: ['d2'] } })).toBeNull()
   })
 })

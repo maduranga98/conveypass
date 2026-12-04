@@ -34,6 +34,7 @@ service cloud.firestore {
       allow read: if signedIn() && (
         (request.auth.uid == uid && tenantId() != null)
         || (role() == 'admin' && sameTenant(resource.data))
+        || (role() == 'officer' && sameTenant(resource.data) && resource.data.role == 'driver')
         || (role() == 'supervisor'
             && sameTenant(resource.data)
             && resource.data.role == 'driver'
@@ -131,7 +132,7 @@ service cloud.firestore {
     // assignment screens go through the `checkEligibility` callable.
     match /penalties/{id} {
       allow read: if signedIn() && sameTenant(resource.data) && (
-        role() in ['admin', 'safety']
+        role() in ['admin', 'officer', 'safety']
         || (role() == 'supervisor' && contractorId() != null && resource.data.contractorId == contractorId())
       );
       allow write: if false;
@@ -139,7 +140,7 @@ service cloud.firestore {
 
     // The company's own penalty type list (no seeded list). Callables write; the roles that work with penalties read.
     match /penaltyTypes/{id} {
-      allow read: if signedIn() && sameTenant(resource.data) && role() in ['admin', 'safety', 'supervisor'];
+      allow read: if signedIn() && sameTenant(resource.data) && role() in ['admin', 'officer', 'safety', 'supervisor'];
       allow write: if false;
     }
 

@@ -67,3 +67,23 @@ export const canCheckIn = (r: GateResult): boolean => r.kind === 'approved'
 
 /** "Record denied entry" needs a known vehicle (the server finds it by id). */
 export const canDeny = (r: GateResult): boolean => r.kind !== 'not_found'
+
+export type EntryBlock = 'vehicle_suspended' | 'driver_suspended' | 'contractor_suspended'
+
+/**
+ * Why a vehicle that already checked in today may not come in AGAIN: a banned vehicle or contractor, or a banned driver who is
+ * still the vehicle's driver (a driver the office has replaced no longer blocks it). Unknown records do not block here; the
+ * server checks again. Leaving is never blocked.
+ */
+export function entryBlock(i: {
+  vehicle: { status: 'active' | 'suspended'; assignedDriverIds?: string[] | undefined } | null
+  contractor: { status: 'active' | 'suspended' } | null
+  driver: { status: 'active' | 'disabled' } | null
+  passDriverId: string
+}): EntryBlock | null {
+  if (i.vehicle && i.vehicle.status !== 'active') return 'vehicle_suspended'
+  if (i.contractor && i.contractor.status !== 'active') return 'contractor_suspended'
+  const assigned = i.vehicle?.assignedDriverIds ?? []
+  if (i.driver && i.driver.status !== 'active' && (assigned.length === 0 || assigned.includes(i.passDriverId))) return 'driver_suspended'
+  return null
+}

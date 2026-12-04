@@ -45,6 +45,7 @@ export type Reason =
   | 'pass-expired'
   | 'wrong-stage'
   | 'driver-inactive'
+  | 'driver-changed'
   | 'already-checked-in'
   | 'has_issues'
   | 'reason-invalid'

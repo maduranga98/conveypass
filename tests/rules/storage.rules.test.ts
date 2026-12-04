@@ -120,7 +120,8 @@ describe('driver photos: write', () => {
     await assertFails(uploadBytes(ref(supA1(), path(A, 'c2', 'newDrv5')), jpeg(), JPEG))
   })
   it('nobody else can write, including the driver themselves', async () => {
-    for (const s of [officerA(), securityA(), drvA1()]) {
+    await assertSucceeds(uploadBytes(ref(officerA(), path(A, 'c1', 'newDrvOfficer')), jpeg(), JPEG)) // the officer adds drivers
+    for (const s of [securityA(), drvA1()]) {
       await assertFails(uploadBytes(ref(s, path(A, 'c1', 'newDrv6')), jpeg(), JPEG))
       await assertFails(uploadBytes(ref(s, path(A, 'c1', 'drvA1')), jpeg(), JPEG))
     }
@@ -285,7 +286,8 @@ describe('penalty evidence', () => {
   })
 
   it('refuses everything else: other roles, other tenants, issued penalties, wrong file, type, size, id shape, delete', async () => {
-    for (const s of [supA1(), officerA(), securityA(), drvA1()]) await assertFails(uploadBytes(ref(s, penaltyPhoto(A, 'pen_nobody0001')), jpeg(), JPEG))
+    await assertSucceeds(uploadBytes(ref(officerA(), penaltyPhoto(A, 'pen_officer001')), jpeg(), JPEG)) // the officer issues penalties
+    for (const s of [supA1(), securityA(), drvA1()]) await assertFails(uploadBytes(ref(s, penaltyPhoto(A, 'pen_nobody0001')), jpeg(), JPEG))
     await assertFails(uploadBytes(ref(adminA(), penaltyPhoto(B, 'pen_crosstenan')), jpeg(), JPEG))
     await assertFails(uploadBytes(ref(safetyA(), penaltyPhoto(A, 'pen_issued0001')), jpeg(), JPEG)) // already issued
     await assertFails(uploadBytes(ref(safetyA(), penaltyPhoto(A, 'pen_wrongfile1', 'other.jpg')), jpeg(), JPEG))
@@ -304,8 +306,12 @@ describe('penalty evidence', () => {
     await assertFails(getBytes(ref(supA2(), penaltyPhoto(A, 'pen_issued0001'))))
   })
 
-  it('is never read by security, officers, drivers, other companies or signed-out users', async () => {
-    for (const s of [securityA(), officerA(), drvA1(), env.unauthenticatedContext().storage()]) await assertFails(getBytes(ref(s, penaltyPhoto(A, 'pen_issued0001'))))
+  it('is read by the company officer', async () => {
+    await assertSucceeds(getBytes(ref(officerA(), penaltyPhoto(A, 'pen_issued0001'))))
+  })
+
+  it('is never read by security, drivers, other companies or signed-out users', async () => {
+    for (const s of [securityA(), drvA1(), env.unauthenticatedContext().storage()]) await assertFails(getBytes(ref(s, penaltyPhoto(A, 'pen_issued0001'))))
     for (const s of [adminA(), safetyA(), supA1()]) await assertFails(getBytes(ref(s, penaltyPhoto(B, 'pen_issuedbbbb'))))
     await assertFails(getBytes(ref(as('safB', { role: 'safety', tenantId: B }), penaltyPhoto(A, 'pen_issued0001'))))
   })

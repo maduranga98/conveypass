@@ -1,6 +1,6 @@
 // Visit lifecycle: one record per vehicle visit with three stages. Security checks a vehicle in (after the combined
 // `evaluateEligibility` of the penalty/inspection/document modules, which is CONSUMED here, never re-derived) and out; the
-// Yard Officer logs the unloading check. Clients only read `visits` (rules); every write is one of these callables.
+// Yard Supervisor logs the unloading check. Clients only read `visits` (rules); every write is one of these callables.
 //
 // The driver is identified by their PIN, typed at the gate: the server resolves it through `pinIndex` (HMAC under the
 // PIN_PEPPER), throttles failures per guard and answers every failure with the same generic error, so the gate cannot be
@@ -183,6 +183,35 @@ async function openWindowPass(deps: Deps, tenantId: string, vehicleId: string, t
 }
 
 /**
+ * The driver of a later entry: the one on the day's pass while they are still assigned to the vehicle (so a banned driver
+ * who has not been replaced keeps the vehicle out, `driver-inactive`). When the office has replaced them, the vehicle's
+ * single active assigned driver takes over; none = `driver-inactive`, several = `driver-changed` (the guard cannot tell which).
+ */
+async function entryDriver(
+  deps: Deps,
+  tenantId: string,
+  vehicle: VehicleData,
+  passDriverId: string,
+): Promise<{ driverId: string; driverUser: UserData }> {
+  const usable = (u: UserData | null): u is UserData => u !== null && u.role === 'driver' && u.status === 'active' && u.tenantId === tenantId
+  const assigned = vehicle.assignedDriverIds ?? []
+  if (assigned.length === 0 || assigned.includes(passDriverId)) {
+    const user = await deps.data.getUser(passDriverId)
+    if (!usable(user)) throw fail('failed-precondition', 'driver-inactive', 'This driver is disabled')
+    return { driverId: passDriverId, driverUser: user }
+  }
+  const candidates: { driverId: string; driverUser: UserData }[] = []
+  for (const id of assigned) {
+    const user = await deps.data.getUser(id)
+    if (usable(user)) candidates.push({ driverId: id, driverUser: user })
+  }
+  const only = candidates[0]
+  if (!only) throw fail('failed-precondition', 'driver-inactive', 'This driver is disabled')
+  if (candidates.length > 1) throw fail('failed-precondition', 'driver-changed', "The driver changed. Ask the office who is driving today.")
+  return only
+}
+
+/**
  * A later entry of a vehicle that already checked in today (the first entry is the pass check-in). No PIN: the guard picks
  * the vehicle by QR or by plate and the driver is the one on the day's pass. Allowed only inside the gate time (default
  * 16 hours from the pass's first check-in), while the vehicle is outside, and while it is eligible (no new safety inspection per trip).
@@ -223,11 +252,8 @@ export async function checkInVisit(deps: Deps, port: VisitPort, caller: Caller, 
   if (!withinGateTime(firstIn, nowMs, hours)) {
     throw failWith('failed-precondition', 'gate-time-over', `The ${hours} hour gate time of this vehicle is over`, { since: firstIn, hours })
   }
-  const driverId = open.pass.driverId
-  const driverUser = await deps.data.getUser(driverId)
-  if (!driverUser || driverUser.role !== 'driver' || driverUser.status !== 'active' || driverUser.tenantId !== caller.tenantId) {
-    throw fail('failed-precondition', 'driver-inactive', 'This driver is disabled')
-  }
+  // A banned (disabled) driver keeps the vehicle out for as long as they are its driver; only a changed driver lifts that.
+  const { driverId, driverUser } = await entryDriver(deps, caller.tenantId, vehicle, open.pass.driverId)
 
   // ---- vehicle and contractor must be active ----
   if (vehicle.status !== 'active') throw fail('failed-precondition', 'vehicle-suspended', 'This vehicle is suspended')
@@ -286,7 +312,7 @@ export async function checkInVisit(deps: Deps, port: VisitPort, caller: Caller, 
 export interface CheckOutVisitResult {
   visitId: string
   at: number
-  /** True when the Yard Officer has not logged the unloading check for this visit (informational only). */
+  /** True when the Yard Supervisor has not logged the unloading check for this visit (informational only). */
   unloadingMissing: boolean
 }
 
@@ -330,7 +356,7 @@ export async function checkOutVisit(deps: Deps, port: VisitPort, caller: Caller,
   return { visitId: input.visitId, at, unloadingMissing }
 }
 
-// ---- logUnloadingCheck (Yard Officer) -----------------------------------------------------------
+// ---- logUnloadingCheck (Yard Supervisor) -----------------------------------------------------------
 
 /** Pure: decides an unloading check on a visit that is still checked in. */
 export function planUnloading(

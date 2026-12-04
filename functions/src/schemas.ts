@@ -287,7 +287,7 @@ export const updateTenantSettingsSchema = z
       )
       .max(MAX_QUALIFICATION_TYPES)
       .optional(),
-    /** Named unloading places for the Yard Officer's dropdown (0-30, unique ignoring case). The officer may still type another. */
+    /** Named unloading places for the Yard Supervisor's dropdown (0-30, unique ignoring case). The officer may still type another. */
     unloadLocations: z
       .array(z.string().trim().transform((s) => s.replace(/\s+/g, ' ')).pipe(z.string().min(UNLOAD_LOCATION_MIN).max(UNLOAD_LOCATION_MAX)))
       .max(MAX_UNLOAD_LOCATIONS)

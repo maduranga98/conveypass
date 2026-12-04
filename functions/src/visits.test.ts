@@ -159,6 +159,23 @@ describe('checkInVisit', () => {
     expect(vw.visits.size).toBe(0)
   })
 
+  it('a banned driver who is still the vehicle driver keeps it out; a replaced driver does not', async () => {
+    w.users.set('drv1', { ...(w.users.get('drv1') as never), status: 'disabled' })
+    await rejects(checkIn(), 'failed-precondition', 'driver-inactive')
+    expect(vw.visits.size).toBe(0)
+    // The office replaces the banned driver with the one active driver of the vehicle: that driver takes the entry.
+    w.vehicles.set(VID, { ...(w.vehicles.get(VID) as never), assignedDriverIds: ['drv1b'] })
+    await checkIn()
+    expect(vw.visits.get(VIS)).toMatchObject({ driverId: 'drv1b' })
+  })
+
+  it('a replaced driver with several active candidates is refused (driver-changed)', async () => {
+    w.users.set('drv1', { ...(w.users.get('drv1') as never), status: 'disabled' })
+    w.users.set('drv1c', { ...(w.users.get('drv1b') as never), name: 'Third Driver' })
+    w.vehicles.set(VID, { ...(w.vehicles.get(VID) as never), assignedDriverIds: ['drv1b', 'drv1c'] })
+    await rejects(checkIn(), 'failed-precondition', 'driver-changed')
+  })
+
   it('refuses suspended vehicle and contractor, other roles, and unknown vehicles', async () => {
     w.vehicles.set(VID, { ...(w.vehicles.get(VID) as never), status: 'suspended' })
     await rejects(checkIn(), 'failed-precondition', 'vehicle-suspended')
@@ -350,7 +367,7 @@ describe('dayBoundsMs', () => {
   })
 })
 
-describe('the Yard Officer account', () => {
+describe('the Yard Supervisor account', () => {
   it('is created by the admin with a PIN, no email, no password and no contractor', async () => {
     const { uid, pin } = await createUser(w.deps, admin(), { role: 'yard', name: 'Yara Yard', phone: '0771234567' })
     expect(pin).toMatch(/^\d{8}$/)

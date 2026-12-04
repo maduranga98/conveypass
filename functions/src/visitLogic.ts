@@ -1,6 +1,6 @@
 // Visit lifecycle rules in ONE pure place (no firebase imports). Mirrored in src/lib/visitLogic.ts for the web app
 // (functions deploy from their own folder; src/lib/visitLogic.test.ts compares the copies). A visit has three stages:
-// check-in (Security), unloading check (Yard Officer), check-out (Security).
+// check-in (Security), unloading check (Yard Supervisor), check-out (Security).
 
 export const VISIT_STATUSES = ['checked_in', 'checked_out'] as const
 export type VisitStatus = (typeof VISIT_STATUSES)[number]
@@ -19,7 +19,7 @@ export const UNLOAD_LOCATION_MAX = 60
 /** Most named unloading places a company can set (Settings > Gate). */
 export const MAX_UNLOAD_LOCATIONS = 30
 
-/** Trims and collapses spaces: the form the Yard Officer's answer and the settings list are stored in. */
+/** Trims and collapses spaces: the form the Yard Supervisor's answer and the settings list are stored in. */
 export const cleanUnloadLocation = (name: string): string => name.trim().replace(/\s+/g, ' ')
 
 /** True for a list the company may save: every name 2-60 characters, no duplicates ignoring case, at most 30. */
@@ -33,7 +33,7 @@ export function unloadLocationsOk(names: readonly string[]): boolean {
 }
 
 /**
- * The company's named unloading places, in the order the admin set them, for the Yard Officer's dropdown. Empty when none
+ * The company's named unloading places, in the order the admin set them, for the Yard Supervisor's dropdown. Empty when none
  * are set; the officer can always type a place that is not on the list.
  */
 export function unloadLocationsOf(tenant: { unloadLocations?: readonly string[] | undefined } | null | undefined): string[] {

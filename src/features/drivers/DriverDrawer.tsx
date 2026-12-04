@@ -46,7 +46,7 @@ function Body({ scope, driver, contractorName, onClose }: { scope: Scope; driver
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={driver.status} />
           {blocked.drivers.has(driver.id) && <BlockedBadge />}
-          {contractorName && scope === 'admin' && <span className="text-sm text-slate-500">· {contractorName}</span>}
+          {contractorName && scope !== 'supervisor' && <span className="text-sm text-slate-500">· {contractorName}</span>}
         </div>
       </div>
 
@@ -77,7 +77,9 @@ function Body({ scope, driver, contractorName, onClose }: { scope: Scope; driver
 
       <DriverRequirements driver={driver} />
 
-      <GatePassSection scope={scope} field="driverId" id={driver.id} overviewPath={scope === 'admin' ? '/admin/gate-passes' : undefined} />
+      {can(claims.role, 'gatePass.view') && (
+        <GatePassSection scope={scope} field="driverId" id={driver.id} overviewPath={scope === 'admin' ? '/admin/gate-passes' : undefined} />
+      )}
 
       <PenaltyHistory scope={scope} driverId={driver.id} />
       <VisitHistory scope={scope} field="driverId" id={driver.id} />

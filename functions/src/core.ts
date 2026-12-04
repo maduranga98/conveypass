@@ -415,10 +415,12 @@ async function loadTarget(deps: Deps, caller: Caller, uid: string): Promise<User
  * Admin: anyone in the tenant, other admins included (a company may have several; the caller is always an active admin,
  * so disabling another admin can never leave the company without one). Self-service callers (reset, status, PIN) refuse
  * their own account separately; an admin changes their own password through `changeOwnPassword`.
- * Supervisor: drivers of their own contractor. Everyone else: nobody.
+ * Officer: drivers of any contractor. Supervisor: drivers of their own contractor. Everyone else: nobody.
  */
 function assertCanManage(caller: Caller, target: UserData): void {
   if (caller.role === 'admin') return
+  // The officer adds and edits drivers of any contractor (never other staff, and PIN reissue/show stay with admin and supervisor).
+  if (caller.role === 'officer' && target.role === 'driver') return
   if (
     caller.role === 'supervisor' &&
     caller.contractorId !== null &&
@@ -678,6 +680,8 @@ export async function updateUser(deps: Deps, caller: Caller, raw: unknown): Prom
   await requireActiveCaller(deps, caller)
   const target = await loadTarget(deps, caller, input.uid)
   assertCanManage(caller, target)
+  // Banning (disabling) and re-enabling a driver is the admin's and the contractor supervisor's call, not the officer's.
+  if (caller.role === 'officer' && input.status !== undefined) throw fail('permission-denied', 'forbidden', 'You are not allowed to change the status')
 
   if (input.status !== undefined && input.uid === caller.uid) {
     throw fail('failed-precondition', 'self-status', 'You cannot change your own status')
@@ -829,6 +833,7 @@ export async function resetCredential(deps: Deps, caller: Caller, raw: unknown):
   await requireActiveCaller(deps, caller)
   const target = await loadTarget(deps, caller, input.uid)
   assertCanManage(caller, target)
+  if (!can(caller.role, 'user.pin.reissue')) throw fail('permission-denied', 'forbidden', 'You are not allowed to do that')
   if (input.uid === caller.uid) {
     throw fail('failed-precondition', 'self-reset', 'Use change password for your own account')
   }
@@ -894,6 +899,7 @@ export async function reissuePin(deps: Deps, caller: Caller, raw: unknown): Prom
   await requireActiveCaller(deps, caller)
   const target = await loadTarget(deps, caller, input.uid)
   assertCanManage(caller, target)
+  if (!can(caller.role, 'user.pin.reissue')) throw fail('permission-denied', 'forbidden', 'You are not allowed to do that')
   if (input.uid === caller.uid) throw fail('failed-precondition', 'self-reset', 'You cannot reissue your own PIN')
   if (!isPinRole(target.role)) {
     throw fail('failed-precondition', 'not-pin-user', 'Only drivers and security sign in with a PIN')
