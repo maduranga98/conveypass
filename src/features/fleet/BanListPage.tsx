@@ -54,7 +54,11 @@ export default function BanListPage() {
     () => (drivers.data?.items ?? []).filter((d) => d.status === 'disabled').map((d) => ({ id: d.id, title: d.name, sub: '', contractor: names.get(d.contractorId) ?? '' })),
     [drivers.data, names],
   )
-  const rows = (tab === 'vehicles' ? vehicleRows : driverRows).filter((r) => matchesSearch(`${r.title} ${r.sub} ${r.contractor}`, search))
+  // usePaged restarts whenever it gets a new array, so this must be stable between renders.
+  const rows = useMemo(
+    () => (tab === 'vehicles' ? vehicleRows : driverRows).filter((r) => matchesSearch(`${r.title} ${r.sub} ${r.contractor}`, search)),
+    [tab, vehicleRows, driverRows, search],
+  )
   const { visible, hasMore, remaining, showMore } = usePaged(rows)
 
   const reinstate = async () => {
