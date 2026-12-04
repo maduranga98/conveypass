@@ -24,29 +24,32 @@ describe('permissions matrix', () => {
     expect(web.can('admin', 'workspace.create')).toBe(false)
   })
 
-  it('lets admins create every role (admins included) and supervisors only drivers', () => {
+  it('lets admins create every role (admins included); officers and supervisors only drivers', () => {
     for (const target of ROLES) {
       expect(web.canCreateRole('admin', target)).toBe(true)
       expect(web.canCreateRole('supervisor', target)).toBe(target === 'driver')
-      for (const caller of ['officer', 'safety', 'security', 'driver'] as const) {
+      expect(web.canCreateRole('officer', target)).toBe(target === 'driver')
+      for (const caller of ['safety', 'security', 'driver'] as const) {
         expect(web.canCreateRole(caller, target)).toBe(false)
       }
     }
   })
 
   it('gives penalties to the right roles: admin and Safety Officer issue, only admin revokes, only supervisors verify', () => {
-    expect(web.rolesFor('penalty.issue').sort()).toEqual(['admin', 'safety'])
+    expect(web.rolesFor('penalty.issue').sort()).toEqual(['admin', 'officer', 'safety'])
     expect(web.rolesFor('penalty.revoke')).toEqual(['admin'])
     expect(web.rolesFor('penalty.verify')).toEqual(['supervisor'])
     expect(web.rolesFor('penaltyType.manage')).toEqual(['admin'])
-    expect(web.rolesFor('penalty.view').sort()).toEqual(['admin', 'safety', 'supervisor'])
-    expect(web.rolesFor('penaltyType.view').sort()).toEqual(['admin', 'safety', 'supervisor'])
+    expect(web.rolesFor('penalty.view').sort()).toEqual(['admin', 'officer', 'safety', 'supervisor'])
+    expect(web.rolesFor('penaltyType.view').sort()).toEqual(['admin', 'officer', 'safety', 'supervisor'])
     // Security and drivers never open the penalty screens; security only consumes the eligibility check.
-    for (const role of ['security', 'driver', 'officer'] as const) {
+    for (const role of ['security', 'driver'] as const) {
       for (const action of ['penalty.view', 'penalty.issue', 'penalty.revoke', 'penalty.verify', 'penaltyType.manage'] as const) {
         expect(web.can(role, action)).toBe(false)
       }
     }
+    // The officer issues and reads penalties but never revokes, verifies or edits the type list.
+    for (const action of ['penalty.revoke', 'penalty.verify', 'penaltyType.manage'] as const) expect(web.can('officer', action)).toBe(false)
     expect(web.can('security', 'eligibility.check')).toBe(true)
     expect(web.can('driver', 'eligibility.check')).toBe(false)
     expect(web.can('superadmin', 'penalty.issue')).toBe(false)
@@ -58,7 +61,7 @@ describe('permissions matrix', () => {
   })
 
   it('lets admins and supervisors manage vehicles, the Safety Officer only read them', () => {
-    expect(web.rolesFor('vehicle.manage')).toEqual(['admin', 'supervisor'])
+    expect(web.rolesFor('vehicle.manage')).toEqual(['admin', 'officer', 'supervisor'])
     expect(web.rolesFor('vehicle.view')).toContain('safety')
     expect(web.can('safety', 'vehicle.manage')).toBe(false)
     for (const role of ['security', 'driver'] as const) expect(web.can(role, 'vehicle.manage')).toBe(false)
@@ -68,7 +71,7 @@ describe('permissions matrix', () => {
     expect(web.rolesFor('expiry.settings')).toEqual(['admin'])
   })
 
-  it('visit lifecycle: security writes the gate stages, the Yard Officer the unloading check, everyone else reads', () => {
+  it('visit lifecycle: security writes the gate stages, the Yard Supervisor the unloading check, everyone else reads', () => {
     expect(web.rolesFor('visit.checkIn')).toEqual(['security'])
     expect(web.rolesFor('visit.checkOut')).toEqual(['security'])
     expect(web.rolesFor('visit.unloadingCheck')).toEqual(['yard'])
@@ -81,7 +84,7 @@ describe('permissions matrix', () => {
     expect(web.can('superadmin', 'visit.view')).toBe(false)
   })
 
-  it('the Yard Officer is created by the admin only and has no access to penalties, inspections or admin screens', () => {
+  it('the Yard Supervisor is created by the admin only and has no access to penalties, inspections or admin screens', () => {
     expect(web.rolesFor('user.create.yard')).toEqual(['admin'])
     expect(web.canCreateRole('admin', 'yard')).toBe(true)
     expect(web.canCreateRole('supervisor', 'yard')).toBe(false)

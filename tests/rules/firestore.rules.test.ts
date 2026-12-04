@@ -298,9 +298,10 @@ describe('users', () => {
     await assertFails(getDocs(q('c2')))
   })
 
-  it('officer and security cannot read other users', async () => {
-    await assertFails(getDoc(doc(officerA(), 'users', 'drvA1')))
+  it('security cannot read other users; the officer reads drivers only', async () => {
     await assertFails(getDoc(doc(securityA(), 'users', 'drvA1')))
+    await assertSucceeds(getDoc(doc(officerA(), 'users', 'drvA1')))
+    await assertFails(getDoc(doc(officerA(), 'users', 'supA1')))
   })
 
   it('denies every client write, including own doc and by admin', async () => {
@@ -1005,8 +1006,14 @@ describe('penalties and penalty types', () => {
     await assertSucceeds(getDocs(query(collection(db, 'penalties'), where('tenantId', '==', A), where('contractorId', '==', 'c1'), where('verification.verifiedBy', '==', null))))
   })
 
-  it('officer, security, drivers and signed-out users have no access at all', async () => {
-    for (const db of [officerA(), securityA(), drvA1(), env.unauthenticatedContext().firestore()]) {
+  it('the officer reads the whole company penalties and types', async () => {
+    await assertSucceeds(getDoc(doc(officerA(), 'penalties', 'pen_c1')))
+    await assertSucceeds(sameTenantQuery(officerA()))
+    await assertSucceeds(getDoc(doc(officerA(), 'penaltyTypes', 'pty_a')))
+  })
+
+  it('security, drivers and signed-out users have no access at all', async () => {
+    for (const db of [securityA(), drvA1(), env.unauthenticatedContext().firestore()]) {
       await assertFails(getDoc(doc(db, 'penalties', 'pen_c1')))
       await assertFails(sameTenantQuery(db))
       await assertFails(getDoc(doc(db, 'penaltyTypes', 'pty_a')))
@@ -1103,7 +1110,7 @@ describe('gatePasses (monthly gate pass)', () => {
     await assertFails(tenantQuery(db))
   })
 
-  it('security, officer, drivers, the Yard Officer and signed-out users cannot read passes at all (the check-in function consumes them)', async () => {
+  it('security, officer, drivers, the Yard Supervisor and signed-out users cannot read passes at all (the check-in function consumes them)', async () => {
     for (const db of [securityA(), officerA(), drvA1(), yardA(), env.unauthenticatedContext().firestore()]) {
       await assertFails(getDoc(doc(db, 'gatePasses', '2026-03_veh_a1_drvA1')))
       await assertFails(tenantQuery(db))
@@ -1181,7 +1188,7 @@ describe('visits', () => {
     await assertFails(tenantQuery(db))
   })
 
-  it('the Yard Officer reads visits that are still checked in, and never one that has left', async () => {
+  it('the Yard Supervisor reads visits that are still checked in, and never one that has left', async () => {
     const db = yardA()
     expect(ids(await assertSucceeds(activeQuery(db)))).toEqual(['vis_a1', 'vis_a2'])
     await assertSucceeds(getDoc(doc(db, 'visits', 'vis_a1')))
@@ -1190,7 +1197,7 @@ describe('visits', () => {
     await assertFails(getDoc(doc(db, 'visits', 'vis_b1')))
   })
 
-  it('the Yard Officer reads nothing else that belongs to the tenant', async () => {
+  it('the Yard Supervisor reads nothing else that belongs to the tenant', async () => {
     const db = yardA()
     await assertFails(getDocs(query(collection(db, 'penalties'), where('tenantId', '==', A))))
     await assertFails(getDocs(query(collection(db, 'inspections'), where('tenantId', '==', A))))
@@ -1209,7 +1216,7 @@ describe('visits', () => {
     }
   })
 
-  it('nobody writes a visit from a client, the Yard Officer and security included (callables only)', async () => {
+  it('nobody writes a visit from a client, the Yard Supervisor and security included (callables only)', async () => {
     for (const db of [adminA(), officerA(), safetyA(), supA1(), securityA(), yardA(), drvA1()]) {
       await assertFails(addDoc(collection(db, 'visits'), { tenantId: A, contractorId: 'c1', status: 'checked_in' }))
       await assertFails(setDoc(doc(db, 'visits', 'vis_new'), { tenantId: A, contractorId: 'c1', status: 'checked_in' }))

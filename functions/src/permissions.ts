@@ -22,8 +22,8 @@ export const PERMISSIONS = {
   'user.create.safety': ['admin'],
   'user.create.security': ['admin'],
   'user.create.yard': ['admin'],
-  'user.create.driver': ['admin', 'supervisor'],
-  'user.manage': ['admin', 'supervisor'],
+  'user.create.driver': ['admin', 'officer', 'supervisor'],
+  'user.manage': ['admin', 'officer', 'supervisor'],
   // Change a staff member's role (office staff only; never your own, never a driver, security or yard account).
   'user.changeRole': ['admin'],
   'user.pin.reissue': ['admin', 'supervisor'],
@@ -31,7 +31,7 @@ export const PERMISSIONS = {
   'user.pin.view': ['admin', 'supervisor'],
   // Vehicle and driver records (Module 2). Supervisors manage their own contractor's only; the Safety Officer reads.
   'vehicle.view': ['admin', 'officer', 'supervisor', 'safety', 'security'],
-  'vehicle.manage': ['admin', 'supervisor'],
+  'vehicle.manage': ['admin', 'officer', 'supervisor'],
   // Suspending or re-activating a vehicle is the Company Admin's call; a supervisor edits records but cannot take a vehicle off the road.
   'vehicle.setStatus': ['admin'],
   // Permanently remove a vehicle or driver record that has no history (passes, visits, penalties, inspections). Anything
@@ -49,11 +49,11 @@ export const PERMISSIONS = {
   'permit.set': ['driver'],
   // Penalties and suspensions. Admin and Safety Officer issue (a penalty takes effect at once); only an admin revokes;
   // a supervisor confirms, after the fact, penalties against their own contractor and reads those only.
-  'penalty.view': ['admin', 'safety', 'supervisor'],
-  'penalty.issue': ['admin', 'safety'],
+  'penalty.view': ['admin', 'officer', 'safety', 'supervisor'],
+  'penalty.issue': ['admin', 'officer', 'safety'],
   'penalty.revoke': ['admin'],
   'penalty.verify': ['supervisor'],
-  'penaltyType.view': ['admin', 'safety', 'supervisor'],
+  'penaltyType.view': ['admin', 'officer', 'safety', 'supervisor'],
   'penaltyType.manage': ['admin'],
   // The live eligibility check (documents + penalties). Security calls it at the gate; supervisors only for their own contractor.
   'eligibility.check': ['admin', 'officer', 'supervisor', 'safety', 'security'],
@@ -66,7 +66,7 @@ export const PERMISSIONS = {
   // Monthly gate pass (the last gate of the eligibility chain, after documents, penalties and the inspection). The Company Admin
   // issues, blocks and reactivates passes, reviews the month-end qualification list and owns the auto-issue setting. The
   // supervisor (own contractor) and the Safety Officer read pass status only. Security never reads passes: the check-in function
-  // consumes them. Drivers and the Yard Officer have no access. A system block (penalty, expired document, cancelled inspection)
+  // consumes them. Drivers and the Yard Supervisor have no access. A system block (penalty, expired document, cancelled inspection)
   // is done by triggers, never by a role.
   'gatePass.view': ['admin', 'safety', 'supervisor'],
   'gatePass.issue': ['admin'],
@@ -76,7 +76,7 @@ export const PERMISSIONS = {
   'gatePass.qualification.refresh': ['admin'],
   'gatePass.autoIssue.manage': ['admin'],
   // Visit lifecycle: one record per vehicle visit (check-in, unloading check, check-out). Only Security records the gate
-  // stages and only the Yard Officer records the unloading check, each on its own part of the visit. Everyone else reads.
+  // stages and only the Yard Supervisor records the unloading check, each on its own part of the visit. Everyone else reads.
   // Supervisors read their own contractor's visits only. Eligibility is consumed from `eligibility.check`, never decided here.
   'visit.view': ['admin', 'officer', 'supervisor', 'safety', 'security', 'yard'],
   'visit.checkIn': ['security'],

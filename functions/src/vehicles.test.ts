@@ -121,8 +121,12 @@ describe('createVehicle', () => {
     expect(w.plates.has('T1_WPLJ4821')).toBe(true)
   })
 
+  it('an officer creates vehicles for any contractor, like an admin', async () => {
+    const { vehicleId } = await create(caller('officer', 'officer'), { contractorId: 'C2' })
+    expect(w.vehicles.get(vehicleId)?.contractorId).toBe('C2')
+  })
+
   it.each([
-    ['officer', caller('officer', 'officer')],
     ['security', caller('sec', 'security')],
     ['driver', caller('drv1', 'driver', 'C1')],
   ])('%s cannot create vehicles', async (_n, c) => {
@@ -196,7 +200,7 @@ describe('updateVehicle', () => {
     await rejects(updateVehicle(w.deps, admin(), { vehicleId: 'veh_0000000000', type: 'Lorry' }), 'not-found', 'vehicle-not-found')
     w.vehicles.set('veh_xxxxxxxxxx', { ...(w.vehicles.get(id) as VehicleData), tenantId: 'T2' })
     await rejects(updateVehicle(w.deps, admin(), { vehicleId: 'veh_xxxxxxxxxx', type: 'Lorry' }), 'permission-denied', 'tenant-mismatch')
-    await rejects(updateVehicle(w.deps, caller('officer', 'officer'), { vehicleId: id, type: 'Lorry' }), 'permission-denied', 'forbidden')
+    await rejects(updateVehicle(w.deps, caller('sec', 'security'), { vehicleId: id, type: 'Lorry' }), 'permission-denied', 'forbidden')
     await rejects(updateVehicle(w.deps, admin(), { vehicleId: 'bad-id', type: 'Lorry' }), 'invalid-argument')
     await rejects(updateVehicle(w.deps, admin(), { vehicleId: id }), 'invalid-argument')
   })
@@ -348,7 +352,7 @@ describe('importVehicles', () => {
     const { results } = await importVehicles(w.deps, sup1(), { contractorId: 'C2', rows: [{ plateNo: 'ABCD-1234', type: 'Tipper' }] })
     expect(w.vehicles.get(results[0]?.vehicleId as string)?.contractorId).toBe('C1')
     await rejects(importVehicles(w.deps, admin(), { contractorId: 'CS', rows: [{ plateNo: 'ABCD-1235', type: 'Tipper' }] }), 'failed-precondition', 'contractor-invalid')
-    await rejects(importVehicles(w.deps, caller('officer', 'officer'), { contractorId: 'C1', rows }), 'permission-denied', 'forbidden')
+    await rejects(importVehicles(w.deps, caller('sec', 'security'), { contractorId: 'C1', rows }), 'permission-denied', 'forbidden')
   })
 })
 

@@ -1,7 +1,7 @@
 import { useSession } from '@/features/auth/useAuth'
 
-/** One set of feature components serves both: `admin` sees the whole tenant, `supervisor` is locked to their contractor. */
-export type Scope = 'admin' | 'supervisor'
+/** One set of feature components serves all: `admin` and `officer` see the whole tenant, `supervisor` is locked to their contractor. */
+export type Scope = 'admin' | 'officer' | 'supervisor'
 
 export const scopePath = (scope: Scope, page: 'vehicles' | 'drivers' | 'qr' | 'contractors'): string => `/${scope}/${page}`
 
@@ -11,8 +11,9 @@ export function useScope(scope: Scope) {
   return {
     tenantId: claims.tenantId,
     contractorId: scope === 'supervisor' ? claims.contractorId : null,
-    isAdmin: scope === 'admin',
+    /** Tenant-wide (admin and officer): picks a contractor instead of being locked to one. */
+    isAdmin: scope !== 'supervisor',
     /** A supervisor whose token has no contractor cannot load anything. */
-    ready: scope === 'admin' || claims.contractorId !== null,
+    ready: scope !== 'supervisor' || claims.contractorId !== null,
   }
 }

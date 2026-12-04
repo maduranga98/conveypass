@@ -10,7 +10,7 @@ export type PenaltyRow = WithId<Penalty>
 const t = strings.penalties
 
 /** Which roles' screens a penalty list serves: the whole company (admin, Safety Officer) or one contractor (supervisor). */
-export type PenaltyScope = 'admin' | 'safety' | 'supervisor'
+export type PenaltyScope = 'admin' | 'officer' | 'safety' | 'supervisor'
 
 export const endMs = (p: Pick<Penalty, 'duration'>): number | null => (p.duration.kind === 'fixed' ? p.duration.endDate.toMillis() : null)
 

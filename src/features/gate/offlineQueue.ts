@@ -27,7 +27,7 @@ export type QueueItem = ItemBase &
     /** Repeat entry of a vehicle (Security). `payload.requestId` equals `requestId`. */
     | { type: 'checkInVisit'; payload: CheckInVisitPayload }
     | { type: 'checkOutVisit'; payload: CheckOutVisitPayload }
-    /** Yard Officer's unloading answer. Last write wins on the server, so `requestId` is only the queue's own key. */
+    /** Yard Supervisor's unloading answer. Last write wins on the server, so `requestId` is only the queue's own key. */
     | { type: 'logUnloading'; payload: UnloadingCheckPayload }
   )
 export type NewQueueItem = QueueItem extends infer T ? (T extends QueueItem ? Omit<T, 'status' | 'error'> : never) : never

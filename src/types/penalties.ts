@@ -32,7 +32,7 @@ export interface Penalty {
   typeId: string
   typeName: string
   duration: PenaltyDuration
-  issuedBy: { uid: string; name: string; role: 'admin' | 'safety' }
+  issuedBy: { uid: string; name: string; role: 'admin' | 'officer' | 'safety' }
   issuedAt: Timestamp
   reason: string
   /** Storage path, never a URL. */

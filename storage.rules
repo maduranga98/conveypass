@@ -29,7 +29,7 @@ service firebase.storage {
 
       // Create/replace only; photos are never deleted from the client.
       allow create, update: if inTenant(tid)
-        && (role() == 'admin' || supervises(cid))
+        && (role() in ['admin', 'officer'] || supervises(cid))
         && file.matches('[A-Za-z0-9]+[.]jpg')
         && request.resource.contentType == 'image/jpeg'
         && request.resource.size < 1024 * 1024;
@@ -87,7 +87,7 @@ service firebase.storage {
     }
     match /tenants/{tid}/penalties/{pid}/{file} {
       allow read: if inTenant(tid) && (
-        role() in ['admin', 'safety']
+        role() in ['admin', 'officer', 'safety']
         || (role() == 'supervisor' && firestore.exists(penaltyPath(pid))
             && firestore.get(penaltyPath(pid)).data.tenantId == tid
             && supervises(firestore.get(penaltyPath(pid)).data.contractorId))
@@ -95,7 +95,7 @@ service firebase.storage {
 
       allow create: if inTenant(tid)
         && resource == null // never replaces a photo that is already there
-        && role() in ['admin', 'safety']
+        && role() in ['admin', 'officer', 'safety']
         && file == 'evidence.jpg'
         && pid.matches('^pen_[a-z0-9]{10}$')
         && request.resource.contentType == 'image/jpeg'

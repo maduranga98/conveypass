@@ -133,8 +133,13 @@ describe('createUser: permission matrix', () => {
     expect(w.claims.get(uid)?.contractorId).toBe('C1')
   })
 
+  it('officer creates drivers for any contractor, but no staff', async () => {
+    const { uid } = await createUser(w.deps, caller('officer', 'officer'), { ...driverInput, contractorId: 'C2' })
+    expect(w.users.get(uid)?.contractorId).toBe('C2')
+    await rejects(createUser(w.deps, caller('officer', 'officer'), staffInput), 'permission-denied', 'forbidden')
+  })
+
   it.each([
-    ['officer', caller('officer', 'officer')],
     ['security', caller('sec', 'security')],
     ['driver', caller('drv1', 'driver', 'C1')],
   ])('%s cannot create anyone', async (_n, c) => {
@@ -233,11 +238,14 @@ describe('updateUser', () => {
     await rejects(updateUser(w.deps, sup1(), { uid: 'admin', status: 'disabled' }), 'permission-denied', 'forbidden')
     await rejects(updateUser(w.deps, sup1(), { uid: 'sup1', name: 'x' }), 'permission-denied', 'forbidden')
   })
-  it.each([
-    ['officer', caller('officer', 'officer')],
-    ['driver', caller('drv1', 'driver', 'C1')],
-  ])('%s cannot update anyone', async (_n, c) => {
+  it.each([['driver', caller('drv1', 'driver', 'C1')]])('%s cannot update anyone', async (_n, c) => {
     await rejects(updateUser(w.deps, c, { uid: 'drv1', name: 'x' }), 'permission-denied', 'forbidden')
+  })
+  it('officer edits drivers but not their status and not other staff', async () => {
+    await updateUser(w.deps, caller('officer', 'officer'), { uid: 'drv1', name: 'Dan 2' })
+    expect(w.users.get('drv1')?.name).toBe('Dan 2')
+    await rejects(updateUser(w.deps, caller('officer', 'officer'), { uid: 'drv1', status: 'disabled' }), 'permission-denied', 'forbidden')
+    await rejects(updateUser(w.deps, caller('officer', 'officer'), { uid: 'sup1', name: 'x' }), 'permission-denied', 'forbidden')
   })
   it('a driver or security contact number is contact info only: no Auth change, can be cleared', async () => {
     await updateUser(w.deps, admin(), { uid: 'drv1', phone: '0712223333' })

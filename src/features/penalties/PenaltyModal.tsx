@@ -18,7 +18,7 @@ interface Props {
   penalty: PenaltyRow | null
   onClose: () => void
   /** `admin` may revoke, `supervisor` may mark as reviewed; everyone else reads. */
-  viewer: 'admin' | 'safety' | 'supervisor'
+  viewer: 'admin' | 'officer' | 'safety' | 'supervisor'
 }
 
 /**

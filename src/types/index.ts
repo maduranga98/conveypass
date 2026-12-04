@@ -38,7 +38,7 @@ export interface Tenant {
   autoIssueGatePasses?: boolean
   /** Qualifications every driver must hold (each valid `validMonths`, default 12). Falls back to the defaults when absent. */
   qualificationTypes?: QualificationTypeDef[]
-  /** Named unloading places for the Yard Officer's dropdown. Absent or empty = none; the officer types the place. */
+  /** Named unloading places for the Yard Supervisor's dropdown. Absent or empty = none; the officer types the place. */
   unloadLocations?: string[]
 }
 

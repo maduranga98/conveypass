@@ -25,7 +25,7 @@ import { DwellChip, UnloadChip } from './VisitChips'
 const t = strings.visits.yard
 
 /**
- * Yard Officer home: every vehicle that is on site, longest first. Tap one: unloaded yes or no, and where. Saving writes
+ * Yard Supervisor home: every vehicle that is on site, longest first. Tap one: unloaded yes or no, and where. Saving writes
  * only the unloading part of the visit (a callable); the officer can correct it while the vehicle is still on site.
  */
 export default function UnloadingPage() {

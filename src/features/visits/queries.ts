@@ -16,7 +16,7 @@ type Status = 'loading' | 'ready' | 'error'
 
 /**
  * Visits that are still checked in, live. One listener for the gate and the yard: the query carries the clauses the rules
- * require (tenant, and for the Yard Officer `status == checked_in`). Longest on site first. Unsubscribes with the screen.
+ * require (tenant, and for the Yard Supervisor `status == checked_in`). Longest on site first. Unsubscribes with the screen.
  */
 export function useActiveVisits() {
   const { claims } = useSession()

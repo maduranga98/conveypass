@@ -31,7 +31,7 @@ const checkInInput = { passId: `${VID}_20231115`, expectedAttempt: 1, gateId: 'm
 const denyInput = { vehicleId: VID, reasonCode: 'other', note: 'a long enough note', gateId: 'main', requestId: R }
 
 describe('session limits (module constants)', () => {
-  it('driver 90 days, security and yard officer 16 hours, nobody else', () => {
+  it('driver 90 days, security and yard supervisor 16 hours, nobody else', () => {
     expect(SESSION_MAX_AGE_SECONDS).toEqual({ driver: 90 * DAY, security: 16 * 3600, yard: 16 * 3600 })
     expect(sessionExpired('yard', NOW - 16 * 3600 - 1, NOW)).toBe(true)
     expect(sessionExpired('yard', NOW - 16 * 3600, NOW)).toBe(false)

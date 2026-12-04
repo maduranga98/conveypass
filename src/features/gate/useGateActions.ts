@@ -173,7 +173,7 @@ export function useCheckOutVisit() {
 }
 
 /**
- * Yard Officer's unloading answer. The server overwrites `unloadingCheck` (last write wins), so there is no idempotency
+ * Yard Supervisor's unloading answer. The server overwrites `unloadingCheck` (last write wins), so there is no idempotency
  * key: the requestId only identifies the queue item, and a newer answer for the same visit replaces a waiting one.
  */
 export function useLogUnloading() {

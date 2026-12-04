@@ -164,7 +164,7 @@ export async function issuePenalty(deps: Deps, caller: Caller, raw: unknown): Pr
     typeId: input.typeId,
     typeName: type.name,
     duration,
-    issuedBy: { uid: caller.uid, name: actor.name, role: caller.role as 'admin' | 'safety' },
+    issuedBy: { uid: caller.uid, name: actor.name, role: caller.role as 'admin' | 'officer' | 'safety' },
     issuedAt: nowMs,
     reason: input.reason,
     evidencePhotoPath: evidencePath,

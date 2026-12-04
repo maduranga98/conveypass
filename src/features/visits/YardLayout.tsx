@@ -14,7 +14,7 @@ const t = strings.visits.yard
 const iconButton =
   'inline-flex size-14 shrink-0 items-center justify-center rounded-lg text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
-/** Mobile-first shell for every `/yard` screen: one row (name, today, account, sign out). The Yard Officer gets no notifications or push. */
+/** Mobile-first shell for every `/yard` screen: one row (name, today, account, sign out). The Yard Supervisor gets no notifications or push. */
 export default function YardLayout() {
   const { profile, uid } = useSession()
   // The same offline queue loop as the security screens: on start, on `online`, every 30 s while items wait.

@@ -27,15 +27,15 @@ import { blockingPenalties } from './penaltyLogic.js'
 
 const MAX_ID_ATTEMPTS = 3
 
-/** Only admins and supervisors manage vehicles. Callers are already verified against their `users` doc. */
+/** Admins, officers and supervisors manage vehicles (officers tenant-wide like admins). Callers are already verified against their `users` doc. */
 async function requireVehicleManager(deps: Deps, caller: Caller): Promise<void> {
   await requireActiveCaller(deps, caller)
-  if (caller.role !== 'admin' && caller.role !== 'supervisor') {
+  if (caller.role !== 'admin' && caller.role !== 'officer' && caller.role !== 'supervisor') {
     throw fail('permission-denied', 'forbidden', 'You are not allowed to manage vehicles')
   }
 }
 
-/** Admin names the contractor; a supervisor is always forced to their own, whatever the client sent. */
+/** Admin and officer name the contractor; a supervisor is always forced to their own, whatever the client sent. */
 function scopedContractorId(caller: Caller, requested: string | undefined): string {
   const id = caller.role === 'supervisor' ? caller.contractorId : (requested ?? null)
   if (!id) throw fail('invalid-argument', 'invalid-input', 'contractorId is required')

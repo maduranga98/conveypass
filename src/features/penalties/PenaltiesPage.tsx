@@ -24,7 +24,7 @@ const t = strings.penalties
 
 interface Props {
   /** `admin` can also revoke; the Safety Officer reads and issues. */
-  viewer: 'admin' | 'safety'
+  viewer: 'admin' | 'officer' | 'safety'
   issuePath: string
 }
 

@@ -22,7 +22,7 @@ import { feedback } from './feedback'
 import { FailedQueueBanner } from './GateBanners'
 import { GatePicker } from './GatePicker'
 import { pendingPassIds, useOfflineQueue } from './gateQueue'
-import { canCheckIn, canDeny, computeGateResult, gateTone, type GateResult } from './gateResult'
+import { canCheckIn, canDeny, computeGateResult, entryBlock, gateTone, type GateResult } from './gateResult'
 import { useContractorDoc, useDriverDoc, useVehicleDoc } from './queries'
 import { useCheckIn, useDenyEntry } from './useGateActions'
 import { VehicleMovements } from './VehicleMovements'
@@ -297,7 +297,7 @@ export default function GateVehicleView({ vehicleId, readOnly }: { vehicleId: st
         )}
 
         {result.kind === 'already_checked_in' && !result.pendingSync && vehicle && pass?.status === 'checked_in' && (
-          <VehicleMovements vehicleId={vehicleId} plateNo={vehicle.plateNo} pass={pass} gate={gate} online={online} readOnly={readOnly} />
+          <VehicleMovements vehicleId={vehicleId} plateNo={vehicle.plateNo} pass={pass} gate={gate} online={online} readOnly={readOnly} banned={entryBlock({ vehicle, contractor: contractorQ.data ?? null, driver: driverQ.data ?? null, passDriverId: pass.driverId })} />
         )}
 
         {vehicle && (

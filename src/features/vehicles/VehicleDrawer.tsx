@@ -116,7 +116,7 @@ function DrawerBody({ scope, vehicle, contractorName, onEdit, onClose }: Omit<Pr
         {blocked.vehicles.has(vehicle.id) && <BlockedBadge />}
         <Badge tone="accent">{vehicle.type}</Badge>
         {vehicle.makeModel && <span className="text-sm text-slate-600">{vehicle.makeModel}</span>}
-        {contractorName && scope === 'admin' && <span className="text-sm text-slate-500">· {contractorName}</span>}
+        {contractorName && scope !== 'supervisor' && <span className="text-sm text-slate-500">· {contractorName}</span>}
       </div>
 
       <section className="space-y-3 border-t border-slate-100 pt-5" aria-label={t.documents}>
@@ -149,7 +149,7 @@ function DrawerBody({ scope, vehicle, contractorName, onEdit, onClose }: Omit<Pr
         )}
       </section>
 
-      <GatePassSection scope={scope} field="vehicleId" id={vehicle.id} overviewPath={scope === 'admin' ? '/admin/gate-passes' : undefined} />
+      {can(claims.role, 'gatePass.view') && <GatePassSection scope={scope} field="vehicleId" id={vehicle.id} overviewPath={scope === 'admin' ? '/admin/gate-passes' : undefined} />}
 
       <VehicleQrPanel vehicle={vehicle} scope={scope} />
 
@@ -192,7 +192,7 @@ function DrawerBody({ scope, vehicle, contractorName, onEdit, onClose }: Omit<Pr
 
       <PenaltyHistory scope={scope} vehicleId={vehicle.id} />
 
-      <InspectionHistory scope={scope} vehicleId={vehicle.id} />
+      {can(claims.role, 'inspection.view') && <InspectionHistory scope={scope} vehicleId={vehicle.id} />}
       <VisitHistory scope={scope} field="vehicleId" id={vehicle.id} />
 
       <div className="flex flex-col gap-2 border-t border-slate-100 pt-5 sm:flex-row">

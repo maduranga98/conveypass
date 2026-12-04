@@ -32,9 +32,9 @@ const visit = (id: string, inAt: number, outAt: number | null): WithId<Visit> =>
     status: outAt === null ? 'checked_in' : 'checked_out',
   }) as unknown as WithId<Visit>
 
-const show = async (over: { readOnly?: boolean; online?: boolean } = {}) => {
+const show = async (over: { readOnly?: boolean; online?: boolean; banned?: 'vehicle_suspended' | 'driver_suspended' } = {}) => {
   const { VehicleMovements } = await import('./VehicleMovements')
-  render(<VehicleMovements vehicleId="veh_aaaaaaaaaa" plateNo="WP LJ-4821" pass={PASS} gate={{ id: 'main', name: 'Main Gate' }} online={over.online ?? true} readOnly={over.readOnly ?? false} />)
+  render(<VehicleMovements vehicleId="veh_aaaaaaaaaa" plateNo="WP LJ-4821" pass={PASS} gate={{ id: 'main', name: 'Main Gate' }} online={over.online ?? true} readOnly={over.readOnly ?? false} banned={over.banned ?? null} />)
 }
 
 beforeEach(() => {
@@ -66,6 +66,21 @@ describe('VehicleMovements', () => {
     const sent = checkInVisit.mock.calls[0]?.[0] as Record<string, unknown>
     expect(sent).toMatchObject({ vehicleId: 'veh_aaaaaaaaaa', gateId: 'main', visitId: expect.stringMatching(/^vis_[a-z0-9]{10}$/), requestId: expect.any(String) })
     expect(sent).not.toHaveProperty('pin')
+  })
+
+  it('a banned vehicle or driver shows ENTRY BLOCKED and offers no way back in, but can still check out', async () => {
+    visits = [visit('vis_a', FIRST_IN, FIRST_IN + 3_600_000)]
+    await show({ banned: 'driver_suspended' })
+    expect(screen.getByText('ENTRY BLOCKED')).toBeInTheDocument()
+    expect(screen.getByText(/banned \(disabled\)/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /CHECK IN AGAIN/ })).not.toBeInTheDocument()
+  })
+
+  it('a banned vehicle that is still inside can be checked out', async () => {
+    visits = [visit('vis_a', FIRST_IN, null)]
+    await show({ banned: 'vehicle_suspended' })
+    expect(screen.getByText('ENTRY BLOCKED')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /CHECK OUT/ })).toBeInTheDocument()
   })
 
   it('after 16 hours from the first check-in there is no way back in, only the list', async () => {

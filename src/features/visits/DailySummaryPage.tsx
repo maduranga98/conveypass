@@ -13,12 +13,12 @@ import { useDailySummary } from './queries'
 
 const t = strings.visits.summary
 
-/** Where a role may open a visit. Officers, security and the Yard Officer see the alert, but the full timeline is for the admin and supervisors. */
+/** Where a role may open a visit. Officers, security and the Yard Supervisor see the alert, but the full timeline is for the admin and supervisors. */
 const detailBase = (role: string): string | null => (role === 'admin' ? '/admin/visits' : role === 'supervisor' ? '/supervisor/visits' : null)
 
 /**
  * Today at a glance, shared by every role that works with visits. The server returns only the tiles a role needs
- * (security: gate counts; Yard Officer: unloading; Safety Officer: suspensions; admin, officer and supervisor: everything),
+ * (security: gate counts; Yard Supervisor: unloading; Safety Officer: suspensions; admin, officer and supervisor: everything),
  * so this page shows exactly what it is given. The dwell alert is a warning only: nothing is blocked.
  */
 export default function DailySummaryPage({ backTo }: { backTo?: string }) {

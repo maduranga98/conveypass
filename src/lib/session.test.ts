@@ -8,7 +8,7 @@ describe('session limits mirror (Module 12)', () => {
     expect(web.PIN_ROLES).toEqual(fn.PIN_ROLES)
     expect(web.SESSION_MAX_AGE_SECONDS).toEqual(fn.SESSION_MAX_AGE_SECONDS)
   })
-  it('the Yard Officer signs in with a PIN like security, with the same 16-hour session', () => {
+  it('the Yard Supervisor signs in with a PIN like security, with the same 16-hour session', () => {
     expect(web.PIN_ROLES).toContain('yard')
     expect(web.isPinRole('yard')).toBe(true)
     expect(web.SESSION_MAX_AGE_SECONDS.yard).toBe(16 * 3600)

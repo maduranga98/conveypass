@@ -1,4 +1,4 @@
-import { Ban, BarChart3, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, LogOut, Truck, UserRound, Users } from 'lucide-react'
+import { Ban, BarChart3, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, LogOut, ShieldAlert, Truck, UserRound, Users } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/cn'
@@ -16,6 +16,7 @@ const nav = [
   { to: '/officer/qualifications', label: strings.qualifications.nav, icon: GraduationCap, end: false },
   { to: '/officer/vehicles', label: t.nav.vehicles, icon: Truck, end: false },
   { to: '/officer/drivers', label: t.nav.drivers, icon: Users, end: false },
+  { to: '/officer/penalties', label: strings.penalties.nav.list, icon: ShieldAlert, end: false },
   { to: '/officer/ban-list', label: strings.banList.nav, icon: Ban, end: false },
   { to: '/officer/overview', label: t.nav.overview, icon: BarChart3, end: false },
   { to: '/officer/summary', label: t.nav.visits, icon: ChartNoAxesColumn, end: false },
