@@ -1,4 +1,8 @@
 import { Modal } from '@/components/ui/Modal'
+import { useSession } from '@/features/auth/useAuth'
+import { deleteDriver } from '@/lib/api'
+import { can } from '@/lib/permissions'
+import { DeleteRecordButton } from '@/features/shared/DeleteRecordButton'
 import { EligibilityBadge } from '@/components/ui/EligibilityBadge'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { formatPhone } from '@/lib/credentials'
@@ -27,13 +31,14 @@ interface Props {
 export function DriverDrawer({ scope, driver, contractorName, onClose }: Props) {
   return (
     <Modal open={driver !== null} onClose={onClose} title={driver?.name ?? ''} variant="drawer">
-      {driver && <Body scope={scope} driver={driver} contractorName={contractorName} />}
+      {driver && <Body scope={scope} driver={driver} contractorName={contractorName} onClose={onClose} />}
     </Modal>
   )
 }
 
-function Body({ scope, driver, contractorName }: { scope: Scope; driver: WithId<Driver>; contractorName: string | undefined }) {
+function Body({ scope, driver, contractorName, onClose }: { scope: Scope; driver: WithId<Driver>; contractorName: string | undefined; onClose: () => void }) {
   const blocked = useBlocked(scope)
+  const { claims } = useSession()
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
@@ -76,6 +81,20 @@ function Body({ scope, driver, contractorName }: { scope: Scope; driver: WithId<
 
       <PenaltyHistory scope={scope} driverId={driver.id} />
       <VisitHistory scope={scope} field="driverId" id={driver.id} />
+
+      {can(claims.role, 'driver.delete') && (
+        <div className="border-t border-slate-100 pt-5">
+          <DeleteRecordButton
+            className="w-full"
+            queryKey="drivers"
+            title={strings.deletion.driverTitle}
+            body={strings.deletion.driverBody(driver.name)}
+            doneMessage={strings.deletion.driverDone}
+            run={() => deleteDriver({ uid: driver.id })}
+            onDeleted={onClose}
+          />
+        </div>
+      )}
     </div>
   )
 }

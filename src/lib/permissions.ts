@@ -33,6 +33,11 @@ export const PERMISSIONS = {
   'vehicle.manage': ['admin', 'supervisor'],
   // Suspending or re-activating a vehicle is the Company Admin's call; a supervisor edits records but cannot take a vehicle off the road.
   'vehicle.setStatus': ['admin'],
+  // Permanently remove a vehicle or driver record that has no history (passes, visits, penalties, inspections). Anything
+  // with history is suspended instead (the ban list), so the audit trail never loses its subject.
+  'vehicle.delete': ['admin', 'officer'],
+  'driver.delete': ['admin', 'officer'],
+  'banList.view': ['admin', 'officer'],
   'driver.view': ['admin', 'officer', 'supervisor', 'safety', 'security'],
   'vehicleType.manage': ['admin'],
   'expiry.settings': ['admin'],

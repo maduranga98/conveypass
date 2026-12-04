@@ -9,7 +9,8 @@ import { EligibilityBadge } from '@/components/ui/EligibilityBadge'
 import { Modal } from '@/components/ui/Modal'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useSession } from '@/features/auth/useAuth'
-import { setVehicleDrivers, setVehicleStatus } from '@/lib/api'
+import { deleteVehicle, setVehicleDrivers, setVehicleStatus } from '@/lib/api'
+import { DeleteRecordButton } from '@/features/shared/DeleteRecordButton'
 import { can } from '@/lib/permissions'
 import { apiErrorMessage } from '@/lib/errors'
 import { strings } from '@/lib/strings'
@@ -46,12 +47,12 @@ interface Props {
 export function VehicleDrawer({ scope, vehicle, contractorName, onClose, onEdit }: Props) {
   return (
     <Modal open={vehicle !== null} onClose={onClose} title={vehicle?.plateNo ?? ''} variant="drawer">
-      {vehicle && <DrawerBody scope={scope} vehicle={vehicle} contractorName={contractorName} onEdit={onEdit} />}
+      {vehicle && <DrawerBody scope={scope} vehicle={vehicle} contractorName={contractorName} onEdit={onEdit} onClose={onClose} />}
     </Modal>
   )
 }
 
-function DrawerBody({ scope, vehicle, contractorName, onEdit }: Omit<Props, 'vehicle' | 'onClose'> & { vehicle: WithId<Vehicle> }) {
+function DrawerBody({ scope, vehicle, contractorName, onEdit, onClose }: Omit<Props, 'vehicle'> & { vehicle: WithId<Vehicle> }) {
   const queryClient = useQueryClient()
   const drivers = useDrivers(scope)
   const blocked = useBlocked(scope)
@@ -68,6 +69,8 @@ function DrawerBody({ scope, vehicle, contractorName, onEdit }: Omit<Props, 'veh
 
   const { claims } = useSession()
   const canSetStatus = can(claims.role, 'vehicle.setStatus')
+  const canEdit = can(claims.role, 'vehicle.manage')
+  const canDelete = can(claims.role, 'vehicle.delete')
   const suspending = vehicle.status === 'active'
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['vehicles'] })
 
@@ -193,9 +196,11 @@ function DrawerBody({ scope, vehicle, contractorName, onEdit }: Omit<Props, 'veh
       <VisitHistory scope={scope} field="vehicleId" id={vehicle.id} />
 
       <div className="flex flex-col gap-2 border-t border-slate-100 pt-5 sm:flex-row">
-        <Button variant="secondary" className="sm:flex-1" icon={<Pencil aria-hidden className="size-4" />} onClick={() => onEdit(vehicle)}>
-          {strings.common.edit}
-        </Button>
+        {canEdit && (
+          <Button variant="secondary" className="sm:flex-1" icon={<Pencil aria-hidden className="size-4" />} onClick={() => onEdit(vehicle)}>
+            {strings.common.edit}
+          </Button>
+        )}
         {canSetStatus && (
           <Button
             variant={suspending ? 'danger' : 'secondary'}
@@ -205,6 +210,17 @@ function DrawerBody({ scope, vehicle, contractorName, onEdit }: Omit<Props, 'veh
           >
             {suspending ? t.suspend : t.activate}
           </Button>
+        )}
+        {canDelete && (
+          <DeleteRecordButton
+            className="sm:flex-1"
+            queryKey="vehicles"
+            title={strings.deletion.vehicleTitle}
+            body={strings.deletion.vehicleBody(vehicle.plateNo)}
+            doneMessage={strings.deletion.vehicleDone}
+            run={() => deleteVehicle({ vehicleId: vehicle.id })}
+            onDeleted={onClose}
+          />
         )}
       </div>
 

@@ -145,6 +145,8 @@ export const updateVehicleSchema = z
   )
 
 export const setVehicleStatusSchema = z.object({ vehicleId, status: z.enum(['active', 'suspended']) })
+export const deleteVehicleSchema = z.object({ vehicleId })
+export const deleteDriverSchema = z.object({ uid: z.string().min(1).max(128) })
 export const setVehicleDriversSchema = z.object({ vehicleId, driverIds })
 
 export const MAX_IMPORT_ROWS = 200

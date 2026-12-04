@@ -1,4 +1,5 @@
-import { BadgeCheck, Building2, CalendarCheck, ChartNoAxesColumn, ClipboardList, FileBarChart, Footprints, GraduationCap, History, LayoutDashboard, LogOut, Menu, QrCode, Settings, ShieldAlert, Tags, Truck, UserRound, Users, X } from 'lucide-react'
+import {
+  Ban, BadgeCheck, Building2, CalendarCheck, ChartNoAxesColumn, ClipboardList, FileBarChart, Footprints, GraduationCap, History, LayoutDashboard, LogOut, Menu, QrCode, Settings, ShieldAlert, Tags, Truck, UserRound, Users, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
@@ -35,6 +36,7 @@ const navGroups: ReadonlyArray<{ label: string; items: readonly NavItem[] }> = [
       { to: '/admin/contractors', label: strings.admin.nav.contractors, icon: Building2 },
       { to: '/admin/vehicles', label: strings.admin.nav.vehicles, icon: Truck },
       { to: '/admin/drivers', label: strings.admin.nav.drivers, icon: UserRound },
+      { to: '/admin/ban-list', label: strings.banList.nav, icon: Ban },
       { to: '/admin/users', label: strings.admin.nav.users, icon: Users },
       { to: '/admin/qr', label: strings.admin.nav.qr, icon: QrCode },
     ],

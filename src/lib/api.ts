@@ -113,6 +113,8 @@ export const createVehicle = call<
 >('createVehicle')
 export const updateVehicle = call<Partial<VehicleInput> & { vehicleId: string }, { ok: true }>('updateVehicle')
 export const setVehicleStatus = call<{ vehicleId: string; status: 'active' | 'suspended' }, { ok: true }>('setVehicleStatus')
+export const deleteVehicle = call<{ vehicleId: string }, { ok: true }>('deleteVehicle')
+export const deleteDriver = call<{ uid: string }, { ok: true }>('deleteDriver')
 export const setVehicleDrivers = call<{ vehicleId: string; driverIds: string[] }, { ok: true }>('setVehicleDrivers')
 export const importVehicles = call<
   { contractorId?: string; rows: Pick<VehicleInput, 'plateNo' | 'type' | 'makeModel'>[] },

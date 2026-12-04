@@ -36,6 +36,7 @@ import { deliver } from './notifications.js'
 import { notifyDeps } from './notificationTriggers.js'
 import { PIN_LIMITS } from './config.js'
 import * as vehicles from './vehicles.js'
+import * as deletion from './deletion.js'
 import * as gatePasses from './gatePasses.js'
 import { gatePassPort } from './gatePassPort.js'
 import * as visits from './visits.js'
@@ -83,6 +84,8 @@ export const changeOwnPassword = onCall((request) => {
 export const createVehicle = callable('createVehicle', vehicles.createVehicle)
 export const updateVehicle = callable('updateVehicle', vehicles.updateVehicle)
 export const setVehicleStatus = callable('setVehicleStatus', vehicles.setVehicleStatus)
+export const deleteVehicle = callable('deleteVehicle', deletion.deleteVehicle)
+export const deleteDriver = callable('deleteDriver', deletion.deleteDriver)
 export const setVehicleDrivers = callable('setVehicleDrivers', vehicles.setVehicleDrivers)
 // 200 rows, one transaction each.
 export const recordQualification = callable('recordQualification', requirements.recordQualification)
