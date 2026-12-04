@@ -6,6 +6,7 @@ import { ForbiddenPage, NotFoundPage } from '@/features/auth/ErrorPages'
 import { RequireAuth, RequireOperator, RequireRole, RoleHomeRedirect } from '@/features/auth/guards'
 import { rolesFor } from '@/lib/permissions'
 import { AuthedShell } from '@/features/auth/AuthedShell'
+import { OfficerPage } from '@/features/officer/OfficerPage'
 import {
   AdminLayout,
   ApprovalsPage,
@@ -18,7 +19,9 @@ import {
   DriverHome,
   ForgotPasswordPage,
   DriversPage,
+  BanListPage,
   DriverQualificationsPage,
+  FleetPage,
   GateHome,
   GatePassesPage,
   QualificationPage,
@@ -132,6 +135,7 @@ export const router = createBrowserRouter([
                   { path: 'drivers', element: lazyEl(<DriversPage scope="admin" />) },
                   { path: 'passes', element: lazyEl(<PassesPage />) },
                   { path: 'qualifications', element: lazyEl(<DriverQualificationsPage />) },
+                  { path: 'ban-list', element: lazyEl(<BanListPage />) },
                   { path: 'gate-passes', element: lazyEl(<GatePassesPage />) },
                   { path: 'gate-passes/month-end', element: lazyEl(<QualificationPage />) },
                   { path: 'penalties', element: lazyEl(<PenaltiesPage viewer="admin" issuePath="/admin/penalties/new" />) },
@@ -185,10 +189,13 @@ export const router = createBrowserRouter([
                 element: lazyEl(<OfficerLayout />),
                 children: [
                   { index: true, element: lazyEl(<OfficerQueue />) },
-                  { path: 'qualifications', element: lazyEl(<DriverQualificationsPage />) },
+                  { path: 'qualifications', element: <OfficerPage>{lazyEl(<DriverQualificationsPage />)}</OfficerPage> },
+                  { path: 'vehicles', element: <OfficerPage>{lazyEl(<FleetPage kind="vehicles" />)}</OfficerPage> },
+                  { path: 'drivers', element: <OfficerPage>{lazyEl(<FleetPage kind="drivers" />)}</OfficerPage> },
+                  { path: 'ban-list', element: <OfficerPage>{lazyEl(<BanListPage />)}</OfficerPage> },
                   { path: 'overview', element: lazyEl(<DashboardPage scope="officer" />) },
                   { path: 'reports', element: lazyEl(<ReportsPage />) },
-                  { path: 'summary', element: lazyEl(<DailySummaryPage />) },
+                  { path: 'summary', element: <OfficerPage>{lazyEl(<DailySummaryPage />)}</OfficerPage> },
                 ],
               },
             ],

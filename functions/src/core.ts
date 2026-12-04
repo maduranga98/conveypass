@@ -194,6 +194,14 @@ export interface DataPort {
     plate?: { plateNo: string; plateKey: string }
     audit: AuditEntry
   }): Promise<void>
+  /** True when any pass, visit, monthly pass, penalty or inspection refers to the vehicle (such a record is suspended, never deleted). */
+  vehicleHasHistory(vehicleId: string): Promise<boolean>
+  /** Same for a driver. */
+  driverHasHistory(driverId: string): Promise<boolean>
+  /** One batch: deletes `vehicles/{id}` and its `vehiclePlates` guard, writes the audit entry. */
+  deleteVehicleTx(p: { vehicleId: string; audit: AuditEntry }): Promise<void>
+  /** One batch: deletes the `users` and `drivers` docs, every `pinIndex` doc and the `pinVault` of the driver, writes the audit entry. */
+  deleteDriverTx(p: { uid: string; audit: AuditEntry }): Promise<void>
   setContractorStatusWithAudit(contractorId: string, status: ContractorStatus, audit: AuditEntry): Promise<void>
   writeAudit(audit: AuditEntry): Promise<void>
   getTenant(tenantId: string): Promise<TenantData | null>

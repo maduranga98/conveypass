@@ -20,6 +20,7 @@ export type Reason =
   | 'vehicle-not-found'
   | 'driver-invalid'
   | 'driver-assigned'
+  | 'has-history'
   | 'pin-not-stored'
   | 'pass-not-checked-in'
   | 'gate-time-over'

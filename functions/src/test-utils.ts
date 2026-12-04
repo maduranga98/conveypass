@@ -96,6 +96,8 @@ export interface World {
   idQueue: string[]
   /** Uids whose revokeRefreshTokens should throw. */
   failRevoke: Set<string>
+  /** Vehicle or driver ids that have passes, visits or penalties (they cannot be deleted). */
+  history: Set<string>
 }
 
 export function makeWorld(): World {
@@ -125,6 +127,7 @@ export function makeWorld(): World {
     failFirestoreCreate: false,
     idQueue: [],
     failRevoke: new Set(),
+    history: new Set(),
     deps: undefined as unknown as Deps,
   }
   let n = 0
@@ -242,6 +245,21 @@ export function makeWorld(): World {
           next.plateKey = plate.plateKey
         }
         w.vehicles.set(vehicleId, next)
+        w.audits.push(audit)
+      },
+      vehicleHasHistory: async (id) => w.history.has(id),
+      driverHasHistory: async (id) => w.history.has(id),
+      deleteVehicleTx: async ({ vehicleId, audit }) => {
+        const v = w.vehicles.get(vehicleId)
+        if (v) w.plates.delete(`${v.tenantId}_${v.plateKey}`)
+        w.vehicles.delete(vehicleId)
+        w.audits.push(audit)
+      },
+      deleteDriverTx: async ({ uid, audit }) => {
+        w.drivers.delete(uid)
+        w.users.delete(uid)
+        w.vaults.delete(uid)
+        for (const [k, e] of [...w.pins]) if (e.uid === uid) w.pins.delete(k)
         w.audits.push(audit)
       },
       setContractorStatusWithAudit: async (id, status, audit) => {

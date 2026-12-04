@@ -1,4 +1,4 @@
-import { BarChart3, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, LogOut, UserRound } from 'lucide-react'
+import { Ban, BarChart3, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, LogOut, Truck, UserRound, Users } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/cn'
@@ -14,6 +14,9 @@ const t = strings.officer
 const nav = [
   { to: '/officer', label: t.nav.queue, icon: ClipboardCheck, end: true },
   { to: '/officer/qualifications', label: strings.qualifications.nav, icon: GraduationCap, end: false },
+  { to: '/officer/vehicles', label: t.nav.vehicles, icon: Truck, end: false },
+  { to: '/officer/drivers', label: t.nav.drivers, icon: Users, end: false },
+  { to: '/officer/ban-list', label: strings.banList.nav, icon: Ban, end: false },
   { to: '/officer/overview', label: t.nav.overview, icon: BarChart3, end: false },
   { to: '/officer/summary', label: t.nav.visits, icon: ChartNoAxesColumn, end: false },
   { to: '/officer/reports', label: t.nav.reports, icon: FileText, end: false },
@@ -130,9 +133,9 @@ export default function OfficerLayout() {
 
       {/* Phone and tablet bottom tabs */}
       <nav aria-label={t.mainNav} className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
-        <ul className="mx-auto grid max-w-3xl grid-cols-3">
+        <ul className="flex overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
           {nav.map(({ to, label, icon: Icon, end }) => (
-            <li key={to}>
+            <li key={to} className="min-w-20 flex-1">
               <NavLink
                 to={to}
                 end={end}

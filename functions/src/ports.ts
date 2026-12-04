@@ -377,6 +377,46 @@ export const dataPort = (): DataPort => {
         tx.create(db.collection('auditLog').doc(), { ...audit, createdAt: FieldValue.serverTimestamp() })
       })
     },
+    vehicleHasHistory: async (vehicleId) => {
+      const checks = [
+        db.collection('passes').where('vehicleId', '==', vehicleId),
+        db.collection('visits').where('vehicleId', '==', vehicleId),
+        db.collection('gatePasses').where('vehicleId', '==', vehicleId),
+        db.collection('penalties').where('target.vehicleId', '==', vehicleId),
+        db.collection('inspections').where('vehicleId', '==', vehicleId),
+      ]
+      return (await Promise.all(checks.map((q) => q.limit(1).get()))).some((snap) => !snap.empty)
+    },
+    driverHasHistory: async (driverId) => {
+      const checks = [
+        db.collection('passes').where('driverId', '==', driverId),
+        db.collection('visits').where('driverId', '==', driverId),
+        db.collection('gatePasses').where('driverId', '==', driverId),
+        db.collection('penalties').where('target.driverId', '==', driverId),
+      ]
+      return (await Promise.all(checks.map((q) => q.limit(1).get()))).some((snap) => !snap.empty)
+    },
+    deleteVehicleTx: async ({ vehicleId, audit }) => {
+      const vehicleRef = db.doc(`vehicles/${vehicleId}`)
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(vehicleRef)
+        if (!snap.exists) return
+        const v = snap.data() as VehicleData
+        tx.delete(vehicleRef)
+        tx.delete(db.doc(`vehiclePlates/${v.tenantId}_${v.plateKey}`))
+        tx.create(db.collection('auditLog').doc(), { ...audit, createdAt: FieldValue.serverTimestamp() })
+      })
+    },
+    deleteDriverTx: async ({ uid, audit }) => {
+      const pins = await db.collection('pinIndex').where('uid', '==', uid).get()
+      const batch = db.batch()
+      batch.delete(db.doc(`drivers/${uid}`))
+      batch.delete(db.doc(`users/${uid}`))
+      batch.delete(db.doc(`pinVault/${uid}`))
+      for (const d of pins.docs) batch.delete(d.ref)
+      batch.create(db.collection('auditLog').doc(), { ...audit, createdAt: FieldValue.serverTimestamp() })
+      await batch.commit()
+    },
     setContractorStatusWithAudit: async (contractorId, status, audit) => {
       const batch = db.batch()
       batch.update(db.doc(`contractors/${contractorId}`), { status, updatedAt: FieldValue.serverTimestamp() })
