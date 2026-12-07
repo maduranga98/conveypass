@@ -159,6 +159,24 @@ export const importVehiclesSchema = z.object({
     .max(MAX_IMPORT_ROWS),
 })
 
+/** Drivers are created with a PIN each (an Auth user per row), so a call carries fewer rows than a vehicle import. */
+export const MAX_DRIVER_IMPORT_ROWS = 50
+/** Rows are validated one by one in `importDrivers` so a single bad row never fails the batch; this only bounds the shape. */
+export const importDriversSchema = z.object({
+  contractorId: id.optional(),
+  rows: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        phone: z.string().max(60).nullish(),
+        nicNo: z.string().max(40).nullish(),
+        licenseNo: z.string().max(60).nullish(),
+      }),
+    )
+    .min(1)
+    .max(MAX_DRIVER_IMPORT_ROWS),
+})
+
 export const setContractorStatusSchema = z.object({ contractorId: id, status: z.enum(['active', 'suspended']) })
 
 // ---- Module 3: passes ------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { Eye, KeyRound, LockKeyholeOpen, Pause, Pencil, Play, Plus, Users } from 'lucide-react'
+import { Eye, KeyRound, LockKeyholeOpen, Pause, Pencil, Play, Plus, Upload, Users } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -34,6 +34,7 @@ import type { Driver, Vehicle, WithId } from '@/types'
 import { DriverAvatar } from './DriverAvatar'
 import { DriverDrawer } from './DriverDrawer'
 import { DriverFormModal } from './DriverForm'
+import { DriverImportModal } from './DriverImportModal'
 
 const t = strings.drivers
 
@@ -58,6 +59,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
   const [toggling, setToggling] = useState<WithId<Driver> | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [importing, setImporting] = useState(false)
 
   const items = useMemo(() => drivers.data?.items ?? [], [drivers.data])
   const contractorNames = useMemo(() => new Map((contractors.data ?? []).map((c) => [c.id, c.name])), [contractors.data])
@@ -215,9 +217,14 @@ export default function DriversPage({ scope }: { scope: Scope }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        <Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setFormFor('new')}>
-          {t.add}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" icon={<Upload aria-hidden className="size-4" />} onClick={() => setImporting(true)}>
+            {t.import.button}
+          </Button>
+          <Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setFormFor('new')}>
+            {t.add}
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -268,6 +275,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
 
       <DriverDrawer scope={scope} driver={items.find((d) => d.id === detailId) ?? null} contractorName={contractorNames.get(items.find((d) => d.id === detailId)?.contractorId ?? '')} onClose={() => setDetailId(null)} />
       <DriverFormModal scope={scope} target={formFor} onClose={closeForm} />
+      <DriverImportModal scope={scope} open={importing} onClose={() => setImporting(false)} />
       <ReissuePinDialog target={reissuing} onClose={() => setReissuing(null)} />
       {showPinModal}
       <ConfirmDialog

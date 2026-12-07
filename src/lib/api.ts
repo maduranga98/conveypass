@@ -120,6 +120,20 @@ export const importVehicles = call<
   { contractorId?: string; rows: Pick<VehicleInput, 'plateNo' | 'type' | 'makeModel'>[] },
   { results: ImportRowResult[]; created: number }
 >('importVehicles', 180_000)
+export type DriverImportRowError = 'invalid-name' | 'invalid-phone' | 'invalid-nic' | 'invalid-license' | 'internal'
+export interface DriverImportResult {
+  /** 1-based position in the rows that were sent. */
+  row: number
+  ok: boolean
+  uid?: string
+  /** One-time PIN: show it once, never store it. */
+  pin?: string
+  error?: DriverImportRowError
+}
+export const importDrivers = call<
+  { contractorId?: string; rows: { name: string; phone?: string; nicNo?: string; licenseNo?: string }[] },
+  { results: DriverImportResult[]; created: number }
+>('importDrivers', 300_000)
 export const setContractorStatus = call<
   { contractorId: string; status: 'active' | 'suspended' },
   { ok: true; revoked: number }
