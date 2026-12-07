@@ -92,6 +92,7 @@ export function summarise(e: Pick<AuditEntry, 'action' | 'targetType' | 'meta'>)
       const changed = trueKeys(m)
       return changed.length > 0 ? `Changed: ${changed.join(', ')}` : 'Profile changed'
     }
+    case 'user.import':
     case 'vehicle.import':
       return `${String(m.created ?? 0)} created, ${String(m.failed ?? 0)} failed, ${String(m.rows ?? 0)} rows`
     case 'vehicle.update': {

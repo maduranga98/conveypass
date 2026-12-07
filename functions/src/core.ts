@@ -441,7 +441,7 @@ function assertPassword(value: string | undefined): string {
 }
 
 /** The pepper, or a typed refusal before anything is created (a deploy without the PIN_PEPPER secret). */
-function pepperOf(deps: Deps): string {
+export function pepperOf(deps: Deps): string {
   try {
     return assertPepper(deps.pinPepper())
   } catch {
@@ -596,7 +596,7 @@ export async function createUser(deps: Deps, caller: Caller, raw: unknown): Prom
   return { uid }
 }
 
-async function createPinUser(
+export async function createPinUser(
   deps: Deps,
   caller: Caller,
   input: { role: Role; name: string; email?: string | undefined; phone?: string | undefined; password?: string | undefined; licenseNo?: string | undefined; licenseExpiry?: string | undefined; nicNo?: string | undefined },

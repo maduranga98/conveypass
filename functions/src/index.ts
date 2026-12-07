@@ -39,6 +39,7 @@ import * as vehicles from './vehicles.js'
 import * as deletion from './deletion.js'
 import * as gatePasses from './gatePasses.js'
 import { gatePassPort } from './gatePassPort.js'
+import * as importDriversApi from './importDrivers.js'
 import * as visits from './visits.js'
 import { visitPort } from './visitsPort.js'
 
@@ -49,6 +50,7 @@ setGlobalOptions({ region: REGION, maxInstances: 10, enforceAppCheck: ENFORCE_AP
 // Sensitive callables are rate limited per user (`rateLimit: true`); latency-sensitive ones stay warm (`warm: true`).
 // Drivers and security get a server-generated PIN (Module 12): the PIN functions bind the PIN_PEPPER secret.
 export const createUser = callable('createUser', core.createUser, { rateLimit: true, secrets: [PIN_PEPPER] })
+export const importDrivers = callable('importDrivers', importDriversApi.importDrivers, { timeoutSeconds: 300, rateLimit: true, secrets: [PIN_PEPPER] })
 export const reissuePin = callable('reissuePin', core.reissuePin, { rateLimit: true, secrets: [PIN_PEPPER] })
 export const revealPin = callable('revealPin', core.revealPin, { rateLimit: true, secrets: [PIN_PEPPER] })
 // Module 12: PIN sign-in. Unauthenticated: throttled per hashed IP and device, one uniform failure, App Check through the
