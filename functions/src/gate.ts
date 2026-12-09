@@ -73,6 +73,8 @@ interface CheckInInput {
   nowMs: number
   /** An active penalty blocks the vehicle or the driver (the shared eligibility check, evaluated just before the transaction). */
   penaltyBlocked?: boolean
+  /** The vehicle's first-day inspection (Module 4B) does not let it in: not inspected (when required), overdue corrections or a suspension. */
+  firstDayBlocked?: boolean
 }
 
 /** Pure: decides a check-in from what the transaction read. Throws HttpsError to refuse. */
@@ -112,6 +114,7 @@ export function planCheckIn(i: CheckInInput, ctx: DecisionContext | null): Check
   }
   // Penalties (suspensions) override a valid, approved pass.
   if (i.penaltyBlocked) throw fail('failed-precondition', 'penalty-blocked', 'This vehicle or driver is suspended by a penalty')
+  if (i.firstDayBlocked) throw fail('failed-precondition', 'first-day-blocked', 'This vehicle failed its first-day inspection')
 
   const checkIn: CheckInStamp = {
     uid: i.caller.uid,
@@ -178,10 +181,12 @@ export async function checkIn(deps: Deps, caller: Caller, raw: unknown): Promise
   // The live penalty check (shared `evaluateEligibility`): only for a pass that could be let in, so a replayed or
   // already checked-in request is answered exactly as before.
   const pass = await deps.data.getPass(input.passId)
-  const penaltyBlocked =
+  const eligibility =
     pass !== null && pass.tenantId === caller.tenantId && pass.status === 'officer_approved'
-      ? (await evaluateEligibility(deps, caller.tenantId, { vehicleId: pass.vehicleId, driverId: pass.driverId })).blocked
-      : false
+      ? await evaluateEligibility(deps, caller.tenantId, { vehicleId: pass.vehicleId, driverId: pass.driverId })
+      : null
+  const penaltyBlocked = eligibility?.blocked ?? false
+  const firstDayBlocked = eligibility?.firstDay?.allowed === false
 
   const done = await deps.data.checkInTx({
     passId: input.passId,
@@ -189,7 +194,7 @@ export async function checkIn(deps: Deps, caller: Caller, raw: unknown): Promise
       planCheckIn(
         {
           caller, actorName: actor.name, passId: input.passId, expectedAttempt: input.expectedAttempt, gate,
-          requestId: input.requestId, offlineCapturedAt: input.offlineCapturedAt, day, offline, nowMs, penaltyBlocked,
+          requestId: input.requestId, offlineCapturedAt: input.offlineCapturedAt, day, offline, nowMs, penaltyBlocked, firstDayBlocked,
         },
         ctx,
       ),

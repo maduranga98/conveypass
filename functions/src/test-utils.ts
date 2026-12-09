@@ -86,6 +86,8 @@ export interface World {
   gateEvents: Map<string, GateEventData>
   penalties: Map<string, PenaltyData>
   inspections: Map<string, InspectionData>
+  firstDayInspections: Map<string, import('./firstDay.js').FirstDayInspectionData>
+  firstDayTemplates: Map<string, import('./firstDayTemplate.js').FirstDayTemplate>
   penaltyTypes: Map<string, PenaltyTypeData>
   /** Storage objects by full path. */
   files: Map<string, StoredFile>
@@ -120,6 +122,8 @@ export function makeWorld(): World {
     gateEvents: new Map(),
     penalties: new Map(),
     inspections: new Map(),
+    firstDayInspections: new Map(),
+    firstDayTemplates: new Map(),
     penaltyTypes: new Map(),
     files: new Map(),
     audits: [],
@@ -314,6 +318,11 @@ export function makeWorld(): World {
           )
           .map(([id, p]) => ({ ...structuredClone(p), id })),
       getInspection: async (id) => structuredClone(w.inspections.get(id) ?? null),
+      getFirstDayInspection: async (id) => {
+        const r = w.firstDayInspections.get(id)
+        return r ? { ...structuredClone(r), id } : null
+      },
+      getFirstDayTemplate: async (tenantId) => structuredClone(w.firstDayTemplates.get(tenantId) ?? null),
       inspectionTx: async ({ vehicleId, plan }) => {
         const vehicle = structuredClone(w.vehicles.get(vehicleId) ?? null)
         const pointer = vehicle?.clearance?.inspectionId

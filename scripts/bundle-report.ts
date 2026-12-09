@@ -17,12 +17,14 @@ import { initialFiles, ROUTES, routeFiles, type Manifest } from './bundleReport.
  * role and the API wrappers are shared by every route); the budgets moved up by 5 KB for that and nothing else.
  * Live lists (`useLiveQuery`), the gate in/out panel, show-PIN and the supervisor screens' strings moved the shell up
  * about 1 KB and the driver routes were already over after the driver permits: all four moved up by 5 KB again.
+ * First-day inspections (Module 4B) added about 3 KB (its strings, the eight API wrappers and the routes are shared by
+ * every route, and two routes were already over): all four moved up by 5 KB once more.
  */
 const BUDGET_KB: Record<string, number> = {
-  'Driver home (/driver)': 310,
-  'Driver pre-trip form (/v/:id)': 360,
-  'Security gate (/security)': 320,
-  'Security vehicle view (/v/:id)': 355,
+  'Driver home (/driver)': 315,
+  'Driver pre-trip form (/v/:id)': 365,
+  'Security gate (/security)': 325,
+  'Security vehicle view (/v/:id)': 360,
 }
 
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8')) as Manifest

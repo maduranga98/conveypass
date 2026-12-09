@@ -78,7 +78,9 @@ export type RecipientSpec =
   | { kind: 'supervisors'; contractorId: string }
   | { kind: 'officers' }
   | { kind: 'admins' }
-  | { kind: 'user'; uid: string }
+  | { kind: 'safety' }
+  /** `role` picks the link (default driver). */
+  | { kind: 'user'; uid: string; role?: Role }
 
 export interface PlannedNotification {
   /** First part of the document id. */
@@ -223,7 +225,9 @@ export const isStaleEvent = (atMs: number, nowMs: number): boolean => nowMs - at
 async function resolve(deps: NotifyDeps, tenantId: string, spec: RecipientSpec): Promise<{ uid: string; role: Role }[]> {
   switch (spec.kind) {
     case 'user':
-      return (await deps.data.isActiveUser(tenantId, spec.uid)) ? [{ uid: spec.uid, role: 'driver' }] : []
+      return (await deps.data.isActiveUser(tenantId, spec.uid)) ? [{ uid: spec.uid, role: spec.role ?? 'driver' }] : []
+    case 'safety':
+      return (await deps.data.listActiveUids({ tenantId, role: 'safety' })).map((uid) => ({ uid, role: 'safety' as const }))
     case 'officers':
       return (await deps.data.listActiveUids({ tenantId, role: 'officer' })).map((uid) => ({ uid, role: 'officer' as const }))
     case 'admins':

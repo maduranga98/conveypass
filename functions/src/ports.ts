@@ -607,6 +607,14 @@ export const dataPort = (): DataPort => {
       const snap = await db.doc(`inspections/${inspectionId}`).get()
       return snap.exists ? toInspection(snap.data() as Record<string, unknown>) : null
     },
+    getFirstDayInspection: async (id) => {
+      const snap = await db.doc(`firstDayInspections/${id}`).get()
+      return snap.exists ? ({ ...(snap.data() as object), id: snap.id } as import('./firstDay.js').FirstDayRecord) : null
+    },
+    getFirstDayTemplate: async (tenantId) => {
+      const snap = await db.doc(`inspectionTemplates/${tenantId}_first_day`).get()
+      return snap.exists ? (snap.data() as import('./firstDayTemplate.js').FirstDayTemplate) : null
+    },
     inspectionTx: ({ vehicleId, plan }) => {
       const vehicleRef = db.doc(`vehicles/${vehicleId}`)
       return db.runTransaction(async (tx) => {

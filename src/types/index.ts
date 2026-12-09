@@ -99,6 +99,8 @@ export interface Vehicle {
   eligibilityStatus?: EligibilityStatus
   /** Copy of the current inspection, written with it by the inspection functions. Absent = never inspected. */
   clearance?: VehicleClearance
+  /** Copy of the current first-day inspection (Module 4B), written with it by the functions. Absent = none yet. */
+  firstDayInspection?: { inspectionId: string; status: import('@/lib/firstDayLogic').FirstDayStatus; correctionDeadline: number | null; at: number }
   createdAt: Timestamp
   createdBy: string
   updatedAt: Timestamp

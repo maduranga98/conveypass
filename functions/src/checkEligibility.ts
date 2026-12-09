@@ -6,6 +6,7 @@ import { eligibilityContext, parse, requireActiveCaller, type Deps } from './cor
 import { fail } from './errors.js'
 import { computeEligibility, type EligibilityStatus } from './expiry.js'
 import { clearanceOf, type ClearanceStatus, type InvalidationReason } from './inspectionLogic.js'
+import { firstDayGate, settingsOf, type FirstDayGate } from './firstDayLogic.js'
 import { can } from './permissions.js'
 import { annualInspectionOk, annualInspectionState, effectiveQualificationTypes, qualificationStanding, type AnnualInspectionState, type QualificationStanding } from './requirementLogic.js'
 import { blockingPenalties, combineStatus, type CombinedStatus } from './penaltyLogic.js'
@@ -52,6 +53,8 @@ export interface EligibilityResult {
   driver: SubjectEligibility | null
   /** Inspection clearance of the vehicle; null when no vehicle was asked about. */
   inspection: InspectionClearance | null
+  /** First-day heavy vehicle inspection (Module 4B): `ok`, `not_inspected`, `conditional` (open issues, still allowed), `blocked` or `suspended`. Null when no vehicle was asked about. */
+  firstDay: FirstDayGate | null
   /**
    * The combined answer the gate will use: documents not expired AND no active penalty AND (when a vehicle is asked about)
    * an active approved inspection and a valid annual inspection AND (when a driver is asked about) every required qualification.
@@ -85,6 +88,16 @@ export async function resolveDriver(deps: Deps, tenantId: string, uid: string): 
  * Reads the record `vehicles.clearance` points at (the vehicle and its record are written in one transaction), not the
  * denormalised status itself, so a drifted copy can never wave a vehicle through.
  */
+/** The vehicle's first-day inspection state at this moment. Reads the record the vehicle points at, never only the copy. */
+async function firstDayState(deps: Deps, vehicle: { firstDayInspection?: { inspectionId: string } | undefined; tenantId: string }, nowMs: number): Promise<FirstDayGate> {
+  const [stored, template] = await Promise.all([
+    vehicle.firstDayInspection ? deps.data.getFirstDayInspection(vehicle.firstDayInspection.inspectionId) : Promise.resolve(null),
+    deps.data.getFirstDayTemplate(vehicle.tenantId),
+  ])
+  const current = stored && stored.tenantId === vehicle.tenantId ? stored : null
+  return firstDayGate(current, settingsOf(template?.settings), nowMs)
+}
+
 async function inspectionClearance(deps: Deps, vehicle: { clearance?: { inspectionId: string } | undefined; tenantId: string }): Promise<InspectionClearance> {
   const stored = vehicle.clearance ? await deps.data.getInspection(vehicle.clearance.inspectionId) : null
   const current = stored && stored.tenantId === vehicle.tenantId ? stored : null
@@ -144,13 +157,15 @@ export async function evaluateEligibility(
   const blocked = (v?.blocked ?? false) || (d?.blocked ?? false)
   const status = combineStatus(blocked, [v?.documentStatus, d?.documentStatus])
   const inspection = vehicle && ref.vehicleId ? await inspectionClearance(deps, vehicle) : null
+  const firstDay = vehicle && ref.vehicleId ? await firstDayState(deps, vehicle, nowMs) : null
   return {
     status,
     blocked,
     vehicle: v,
     driver: d,
     inspection,
-    eligible: (inspection === null || inspection.cleared) && eligibleWithoutInspection({ status, vehicle: v, driver: d }),
+    firstDay,
+    eligible: (inspection === null || inspection.cleared) && eligibleWithoutInspection({ status, vehicle: v, driver: d, firstDay }),
     checkedAt: nowMs,
   }
 }
@@ -164,8 +179,11 @@ export function eligibleWithoutInspection(r: {
   status: CombinedStatus
   vehicle: { annualInspection?: AnnualInspectionState | undefined } | null
   driver: { qualifications?: QualificationStanding | undefined } | null
+  /** The first-day inspection (Module 4B) stays in force for every trip: a suspended or overdue vehicle is not eligible. */
+  firstDay?: { allowed: boolean } | null
 }): boolean {
   return (
+    (r.firstDay?.allowed ?? true) &&
     r.status !== 'blocked' &&
     r.status !== 'expired' &&
     (r.vehicle === null || annualInspectionOk(r.vehicle.annualInspection ?? 'missing')) &&

@@ -73,6 +73,18 @@ export interface VehicleData {
   eligibilityStatus?: EligibilityStatus
   /** Denormalised from the current inspection by the inspection functions (one transaction with it). Absent = never inspected. */
   clearance?: VehicleClearance
+  /** The vehicle's current first-day inspection (Module 4B), written in the same transaction as the record. Absent = none yet. */
+  firstDayInspection?: VehicleFirstDay
+  /** Set when a failed first-day inspection suspended the vehicle; only a passing inspection lifts such a suspension. */
+  inspectionSuspension?: { inspectionId: string; at: number }
+}
+
+/** The vehicle's current first-day inspection in a few fields (lists, the gate and the driver banner read one document). Times are milliseconds. */
+export interface VehicleFirstDay {
+  inspectionId: string
+  status: import('./firstDayLogic.js').FirstDayStatus
+  correctionDeadline: number | null
+  at: number
 }
 
 /** The vehicle's current inspection in a few fields, so lists and the gate read one document. `at` is milliseconds. */

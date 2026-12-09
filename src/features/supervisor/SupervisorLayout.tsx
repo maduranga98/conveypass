@@ -1,4 +1,4 @@
-import { CalendarCheck, ClipboardCheck, Footprints, Home, LogOut, QrCode, ShieldAlert, Truck, UserRound, UserRoundPlus, Users } from 'lucide-react'
+import { CalendarCheck, ClipboardCheck, ClipboardPen, Footprints, Home, LogOut, QrCode, ShieldAlert, Truck, UserRound, UserRoundPlus, Users } from 'lucide-react'
 import { Link, NavLink, Outlet, useMatch } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/cn'
@@ -20,6 +20,7 @@ const nav = [
   { to: '/supervisor/daily', label: t.nav.daily, short: t.nav.dailyShort, icon: CalendarCheck, end: false },
   { to: '/supervisor/assign-drivers', label: t.nav.assign, short: t.nav.assignShort, icon: UserRoundPlus, end: false },
   { to: '/supervisor/penalties', label: t.nav.penalties, short: t.nav.penalties, icon: ShieldAlert, end: false },
+  { to: '/supervisor/first-day', label: strings.firstDay.nav, short: strings.firstDay.navShort, icon: ClipboardPen, end: false },
   { to: '/supervisor/visits', label: t.nav.visits, short: t.nav.visits, icon: Footprints, end: false },
   { to: '/supervisor/vehicles', label: t.nav.vehicles, short: t.nav.vehicles, icon: Truck, end: false },
   { to: '/supervisor/drivers', label: t.nav.drivers, short: t.nav.drivers, icon: Users, end: false },

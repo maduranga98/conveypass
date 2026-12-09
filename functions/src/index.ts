@@ -11,6 +11,8 @@ import * as gate from './gate.js'
 import * as requirements from './requirements.js'
 import * as passes from './passes.js'
 import * as inspections from './inspections.js'
+import * as firstDay from './firstDay.js'
+import { firstDayPort } from './firstDayPort.js'
 import * as penalties from './penalties.js'
 import * as eligibilityCheck from './checkEligibility.js'
 import * as reportsApi from './reportsApi.js'
@@ -123,6 +125,18 @@ export const checkEligibility = callable('checkEligibility', eligibilityCheck.ch
 export const recordInspection = callable('recordInspection', inspections.recordInspection, { rateLimit: true })
 export const withdrawClearance = callable('withdrawClearance', inspections.withdrawClearance)
 export { invalidateInspectionOnPenalty, invalidateInspectionOnVehicleExpiry, invalidateInspectionOnDriverExpiry } from './inspectionTriggers.js'
+
+// Module 4B: first-day heavy vehicle inspection (37-item form, correction deadline, automatic suspension). Clients only read
+// `firstDayInspections`; notifications come from the trigger and the deadline schedule in firstDayTriggers.ts.
+export const getFirstDayTemplate = callable('getFirstDayTemplate', (d, c) => firstDay.getFirstDayTemplate(d, firstDayPort(), c))
+export const updateFirstDayTemplate = callable('updateFirstDayTemplate', (d, c, data) => firstDay.updateFirstDayTemplate(d, firstDayPort(), c, data))
+export const saveInspectionDraft = callable('saveInspectionDraft', (d, c, data) => firstDay.saveInspectionDraft(d, firstDayPort(), c, data), { rateLimit: true })
+export const submitInspection = callable('submitInspection', (d, c, data) => firstDay.submitInspection(d, firstDayPort(), c, data), { rateLimit: true })
+export const markItemsCorrected = callable('markItemsCorrected', (d, c, data) => firstDay.markItemsCorrected(d, firstDayPort(), c, data))
+export const verifyCorrections = callable('verifyCorrections', (d, c, data) => firstDay.verifyCorrections(d, firstDayPort(), c, data))
+export const extendCorrectionDeadline = callable('extendCorrectionDeadline', (d, c, data) => firstDay.extendCorrectionDeadline(d, firstDayPort(), c, data))
+export const cancelInspection = callable('cancelInspection', (d, c, data) => firstDay.cancelInspection(d, firstDayPort(), c, data))
+export { onFirstDayInspectionWritten, enforceFirstDayDeadlinesScheduled as enforceInspectionDeadlines } from './firstDayTriggers.js'
 
 // Visit lifecycle (check-in, unloading check, check-out). Clients only read `visits`. Check-in resolves the driver by PIN,
 // so it binds PIN_PEPPER and keeps the gate's cold-start setting; failed PINs are throttled per guard.

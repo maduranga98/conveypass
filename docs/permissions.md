@@ -141,6 +141,27 @@ One `visits/{vis_…}` record per vehicle visit with three timestamped stages. C
 4. **Driver PIN on the guard's phone.** The driver's sign-in PIN is typed on a device that is not theirs. The guard could shoulder-surf it and sign in as the driver. Keys are masked and failures are throttled, but if this matters, replace it with a one-time check-in code the driver generates in their own app.
 5. **`checkIn` does not read `eligible` yet.** It still checks documents/penalties only, as before; the new visit check-in uses the combined `eligible` (including inspection clearance).
 
+## First-day heavy vehicle inspection (Module 4B)
+
+A 37-item checklist the Safety Officer completes for each heavy vehicle's first day (the paper form). A failed item is not a rejection: it starts a correction deadline. `firstDayInspections` is separate from the Safety Officer's clearance inspections above.
+
+| Action | Admin | Officer | Supervisor | Safety | Security / Driver / Yard |
+|---|---|---|---|---|---|
+| Read inspections (`firstDay.view`) | yes | no | own contractor | yes | no |
+| Create, save draft, submit (`firstDay.create`) | yes | no | own contractor | yes | no |
+| Mark items corrected (`firstDay.correct`) | no | no | own contractor | yes | no |
+| Verify corrections (`firstDay.verify`) | no | no | no | yes | no |
+| Extend the deadline, cancel (`firstDay.extend`, `.cancel`) | yes | no | own contractor | no | no |
+| Edit the template flags, lists and settings (`firstDay.template.manage`) | yes | no | no | no | no |
+
+- **Verify is Safety Officer only** (the stricter reading of the spec's two tables). Supervisors can mark items corrected, extend and cancel.
+- **States**: `draft`, `passed`, `failed_open`, `correction_submitted`, `passed_after_correction`, `suspended_uncorrected`, `cancelled`. The deadline only pauses once every failed item is claimed; a late verification is accepted.
+- **Result is computed on the server** (`evaluateInspection`, mirrored in `src/lib/firstDayLogic.ts`). Item 37 ("modified") is inverted. A critical item that fails, or an expired revenue licence, insurance or driver licence, suspends the vehicle at once (no grace period).
+- **Suspension** is `vehicles.status = suspended` plus an `inspectionSuspension` marker, so only a passing inspection lifts it; an admin's manual suspension is never overwritten. `enforceInspectionDeadlines` (every 30 minutes) suspends overdue open inspections once.
+- **Gate**: `evaluateEligibility` returns `firstDay`; the pass check-in refuses `first-day-blocked`, later visits obey suspensions. `requireFirstDayInspection` is **off by default** so existing fleets keep working; `allowEntryDuringCorrection` is on.
+- **Template**: `inspectionTemplates/{tenantId}_first_day`, no client access; read through `getFirstDayTemplate`. Admins change only the flags (critical, N/A, evidence), locations, sections and timing; the wording is fixed.
+- **Notifications** come from `onFirstDayInspectionWritten` (failed, critical, suspended, correction submitted, cleared, reminder). Email is not sent (out of scope).
+
 ## Monthly gate pass (Module 6: issuance and renewal)
 
 One `gatePasses` document per vehicle + driver pairing per calendar month (company timezone), id `{YYYY-MM}_{vehicleId}_{driverId}`. It is the last gate of the eligibility chain: check-in asks for it **after** the combined `evaluateEligibility` (documents, penalties, inspection), which it consumes and never re-derives.

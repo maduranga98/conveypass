@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Deny by default. Roles/tenant come ONLY from custom claims (set by Cloud Functions).
-// `operators`, `platformAuditLog`, `setupInvites` (no client access at all), `users`, `tenants`, `auditLog`, `vehicles`, `drivers`, `vehiclePlates`, `passes`, `gateEvents`, `penalties`, `penaltyTypes`, `inspections`, `visits`, `gatePasses` and `monthEndQualification` are never client-writable
+// `operators`, `platformAuditLog`, `setupInvites` (no client access at all), `users`, `tenants`, `auditLog`, `vehicles`, `drivers`, `vehiclePlates`, `passes`, `gateEvents`, `penalties`, `penaltyTypes`, `inspections`, `firstDayInspections`, `firstDayInspectionEvents`, `inspectionTemplates`, `visits`, `gatePasses` and `monthEndQualification` are never client-writable
 // (`notifications` accept one client write: `readAt` on your own); `users/*/devices` and `rateLimits` are closed;
 // Cloud Functions use the Admin SDK. `contractors` accept admin writes to descriptive fields only.
 service cloud.firestore {
@@ -155,6 +155,31 @@ service cloud.firestore {
       );
       allow write: if false;
     }
+
+    // First-day heavy vehicle inspections (Module 4B): written only by the callables (saveInspectionDraft, submitInspection,
+    // markItemsCorrected, verifyCorrections, extendCorrectionDeadline, cancelInspection) and the deadline schedule, so a client
+    // can never write `status`, `result` or `failedItemIds`. The admin and the Safety Officer read the whole company; a supervisor
+    // only their own contractor's (queries carry the same tenantId + contractorId clauses). Officer, security, drivers and the
+    // Yard Supervisor have no access: the gate reads the combined `checkEligibility` output.
+    match /firstDayInspections/{id} {
+      allow read: if signedIn() && sameTenant(resource.data) && (
+        role() in ['admin', 'safety']
+        || (role() == 'supervisor' && contractorId() != null && resource.data.contractorId == contractorId())
+      );
+      allow write: if false;
+    }
+
+    // The append-only event record of an inspection (who did what, when). Same readers as the inspection itself.
+    match /firstDayInspectionEvents/{id} {
+      allow read: if signedIn() && sameTenant(resource.data) && (
+        role() in ['admin', 'safety']
+        || (role() == 'supervisor' && contractorId() != null && resource.data.contractorId == contractorId())
+      );
+      allow write: if false;
+    }
+
+    // (inspectionTemplates and firstDayCounters have no client access at all: the template is read through the
+    // getFirstDayTemplate callable and edited through updateFirstDayTemplate, so the stored version is always checked.)
 
     // Visit lifecycle: written only by the callables (checkInVisit, checkOutVisit, logUnloadingCheck, the dwell job). Admin,
     // officer, Safety Officer and security read the company's visits; a supervisor only their own contractor's; the Yard

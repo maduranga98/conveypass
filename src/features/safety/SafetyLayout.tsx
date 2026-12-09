@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, ClipboardCheck, ListChecks, LogOut, RotateCcw, ShieldPlus, UserRound } from 'lucide-react'
+import { ChartNoAxesColumn, ClipboardCheck, ClipboardPen, ListChecks, LogOut, RotateCcw, ShieldPlus, UserRound } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/cn'
@@ -16,6 +16,7 @@ const nav = [
   { to: '/safety', label: t.nav.penalties, short: t.nav.penalties, icon: ListChecks, end: true },
   { to: '/safety/penalties/new', label: t.nav.issue, short: t.nav.issueShort, icon: ShieldPlus, end: false },
   { to: '/safety/inspections/new', label: t.nav.inspect, short: t.nav.inspect, icon: ClipboardCheck, end: false },
+  { to: '/safety/first-day', label: strings.firstDay.nav, short: strings.firstDay.navShort, icon: ClipboardPen, end: false },
   { to: '/safety/reinspection', label: t.nav.reinspection, short: t.nav.reinspectionShort, icon: RotateCcw, end: false },
   { to: '/safety/summary', label: t.nav.today, short: t.nav.today, icon: ChartNoAxesColumn, end: false },
 ] as const
