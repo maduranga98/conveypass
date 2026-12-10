@@ -63,6 +63,18 @@ export const PERMISSIONS = {
   'inspection.view': ['admin', 'safety', 'supervisor'],
   'inspection.record': ['safety'],
   'inspection.withdraw': ['safety'],
+  // First-day heavy vehicle inspection (Module 4B): the 37-item form. The Safety Officer, a supervisor (own contractor) and the
+  // admin fill and submit it; the Safety Officer or a supervisor records corrections; ONLY the Safety Officer re-verifies them.
+  // A supervisor or the admin extends the correction deadline or cancels. The admin edits the template. Officer, security and
+  // drivers have no access (the gate consumes the combined `checkEligibility` output).
+  'firstDay.view': ['admin', 'safety', 'supervisor'],
+  'firstDay.create': ['admin', 'safety', 'supervisor'],
+  'firstDay.correct': ['safety', 'supervisor'],
+  'firstDay.verify': ['safety'],
+  'firstDay.extend': ['admin', 'supervisor'],
+  'firstDay.cancel': ['admin', 'supervisor'],
+  'firstDay.template.view': ['admin', 'safety', 'supervisor'],
+  'firstDay.template.manage': ['admin'],
   // Monthly gate pass (the last gate of the eligibility chain, after documents, penalties and the inspection). The Company Admin
   // issues, blocks and reactivates passes, reviews the month-end qualification list and owns the auto-issue setting. The
   // supervisor (own contractor) and the Safety Officer read pass status only. Security never reads passes: the check-in function

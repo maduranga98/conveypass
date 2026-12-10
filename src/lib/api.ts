@@ -10,6 +10,8 @@ import type { RecordInspectionPayload } from '@/types/inspections'
 import type { CheckInVisitPayload, CheckInVisitResult, CheckOutVisitPayload, CheckOutVisitResult, DailySummary, UnloadingCheckPayload } from '@/types/visits'
 import type { EligibilityResult, IssuePenaltyPayload } from '@/types/penalties'
 import type { IssueGatePassesPayload, IssueGatePassesResult, QualificationMetaResult } from '@/types/gatePasses'
+import type { FirstDayFormPayload, FirstDaySubmitResult, FirstDayTemplate, UpdateFirstDayTemplatePayload } from '@/types/firstDay'
+import type { FirstDayStatus } from '@/lib/firstDayLogic'
 import type { ReportRequest, ReportResult, TrendResult } from '@/types/reports'
 import type { SlaSettings } from './defaultSla'
 import type { CreatedInvite, InviteRow, InviteStatus, OperatorOverview, TenantRow, WorkspaceCredentials, WorkspaceDetail } from '@/types/platform'
@@ -239,6 +241,16 @@ export const refreshQualificationList = call<{ month: string }, QualificationMet
 export const recordInspection = call<RecordInspectionPayload, { inspectionId: string; created: boolean; clearance: ClearanceStatus }>('recordInspection')
 /** Safety Officer only: cancels the vehicle's current approval without a new inspection. */
 export const withdrawClearance = call<{ vehicleId: string; note: string }, { ok: true }>('withdrawClearance')
+
+// First-day heavy vehicle inspection (Module 4B). Clients only read `firstDayInspections`; every change is one of these.
+export const getFirstDayTemplate = call<undefined, FirstDayTemplate>('getFirstDayTemplate')
+export const updateFirstDayTemplate = call<UpdateFirstDayTemplatePayload, { version: number }>('updateFirstDayTemplate')
+export const saveInspectionDraft = call<FirstDayFormPayload, { inspectionId: string; referenceNo: string }>('saveInspectionDraft')
+export const submitInspection = call<FirstDayFormPayload, FirstDaySubmitResult>('submitInspection', 60_000)
+export const markItemsCorrected = call<{ inspectionId: string; items: { itemId: string; fixNote: string; fixPhotoPaths: string[] }[] }, { status: FirstDayStatus }>('markItemsCorrected')
+export const verifyCorrections = call<{ inspectionId: string; results: { itemId: string; verified: boolean; note: string }[] }, { status: FirstDayStatus }>('verifyCorrections')
+export const extendCorrectionDeadline = call<{ inspectionId: string; hours: number; reason: string }, { correctionDeadline: number | null }>('extendCorrectionDeadline')
+export const cancelInspection = call<{ inspectionId: string; reason: string }, { status: FirstDayStatus }>('cancelInspection')
 
 // Visit lifecycle. Check-in carries the driver's PIN, so it is never retried by the app on its own; the visit id makes a
 // manual retry safe.

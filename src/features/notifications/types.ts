@@ -8,6 +8,12 @@ export type NotificationType =
   | 'checked_in'
   | 'entry_denied'
   | 'sla_overdue'
+  | 'inspection_failed'
+  | 'inspection_critical_failure'
+  | 'inspection_reminder'
+  | 'inspection_correction_submitted'
+  | 'inspection_passed_after_correction'
+  | 'inspection_auto_suspended'
 
 export interface AppNotification {
   id: string

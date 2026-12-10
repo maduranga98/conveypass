@@ -3,6 +3,7 @@ rules_version = '2';
 // Driver photos: tenants/{tenantId}/contractors/{contractorId}/drivers/{uid}.jpg
 // Pass evidence: tenants/{tenantId}/passes/{vehicleId}/{dateKey}/{attempt}/{file}
 // Penalty evidence: tenants/{tenantId}/penalties/{penaltyId}/evidence.jpg
+// First-day inspection photos and signatures: tenants/{tenantId}/firstDay/{inspectionId}/{file}
 // Role, tenant and contractor come from custom claims (set by Cloud Functions). Everything else is denied.
 service firebase.storage {
   match /b/{bucket}/o {
@@ -101,6 +102,22 @@ service firebase.storage {
         && request.resource.contentType == 'image/jpeg'
         && request.resource.size < 700 * 1024
         && !firestore.exists(penaltyPath(pid));
+    }
+
+    // First-day inspection photos (failed items, corrections, fitness certificate) and the two signatures. The browser picks the
+    // inspection id and uploads here BEFORE the callable creates the record, so a write is allowed for the admin, the Safety
+    // Officer or a supervisor of the tenant; it can never replace or delete a file (create only), and nobody else writes.
+    // `submitInspection` re-checks that every referenced path sits in this inspection's folder. Read: the same three roles.
+    match /tenants/{tid}/firstDay/{iid}/{file} {
+      allow read: if inTenant(tid) && role() in ['admin', 'safety', 'supervisor'];
+
+      allow create: if inTenant(tid)
+        && resource == null
+        && role() in ['admin', 'safety', 'supervisor']
+        && iid.matches('^fdi_[a-z0-9]{10}$')
+        && file.matches('^[A-Za-z0-9_-]{1,60}[.](jpg|png)$')
+        && request.resource.contentType.matches('^image/(jpeg|png)$')
+        && request.resource.size < 8 * 1024 * 1024;
     }
 
     match /{allPaths=**} {

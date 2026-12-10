@@ -1,5 +1,5 @@
 import {
-  Ban, BadgeCheck, Building2, CalendarCheck, ChartNoAxesColumn, ClipboardList, FileBarChart, Footprints, GraduationCap, History, LayoutDashboard, LogOut, Menu, QrCode, Settings, ShieldAlert, Tags, Truck, UserRound, Users, X } from 'lucide-react'
+  Ban, BadgeCheck, Building2, CalendarCheck, ChartNoAxesColumn, ClipboardList, ClipboardPen, FileBarChart, Footprints, GraduationCap, History, LayoutDashboard, LogOut, Menu, QrCode, Settings, ShieldAlert, Tags, Truck, UserRound, Users, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
@@ -46,6 +46,7 @@ const navGroups: ReadonlyArray<{ label: string; items: readonly NavItem[] }> = [
     items: [
       { to: '/admin/qualifications', label: strings.qualifications.nav, icon: GraduationCap },
       { to: '/admin/penalties', label: strings.admin.nav.penalties, icon: ShieldAlert },
+      { to: '/admin/first-day', label: strings.firstDay.nav, icon: ClipboardPen },
       { to: '/admin/penalty-types', label: strings.admin.nav.penaltyTypes, icon: Tags },
     ],
   },

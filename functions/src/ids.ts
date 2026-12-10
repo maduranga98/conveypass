@@ -21,3 +21,6 @@ export const INSPECTION_ID_PATTERN = /^insp_[a-z0-9]{10}$/
 
 /** The visit created by a pass check-in has a deterministic id, so a retried or replayed check-in finds the same visit. */
 export const visitIdForRequest = (requestId: string): string => `vis_${requestId.toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(10, '0').slice(0, 10)}`
+
+/** The id of a first-day inspection is chosen by the browser (it needs it to upload photos first, and a retry then creates nothing twice). */
+export const FIRST_DAY_ID_PATTERN = /^fdi_[a-z0-9]{10}$/

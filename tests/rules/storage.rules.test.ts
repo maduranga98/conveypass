@@ -316,3 +316,39 @@ describe('penalty evidence', () => {
     await assertFails(getBytes(ref(as('safB', { role: 'safety', tenantId: B }), penaltyPhoto(A, 'pen_issued0001'))))
   })
 })
+
+describe('first-day inspection photos and signatures (Module 4B)', () => {
+  const fd = (tenant: string, iid: string, file: string) => `tenants/${tenant}/firstDay/${iid}/${file}`
+  const PNG = { contentType: 'image/png' }
+
+  it('admin, Safety Officer and supervisor of the tenant add a photo or a signature once; nothing is overwritten', async () => {
+    let n = 0
+    for (const db of [adminA(), safetyA(), supA1()]) {
+      const id = `fdi_okaaaaaa0${n++}`
+      await assertSucceeds(uploadBytes(ref(db, fd(A, id, 'i05-abc123.jpg')), jpeg(), JPEG))
+      await assertSucceeds(uploadBytes(ref(db, fd(A, id, 'sig-inspector-abc123.png')), jpeg(), PNG))
+      await assertFails(uploadBytes(ref(db, fd(A, id, 'i05-abc123.jpg')), jpeg(), JPEG))
+      await assertSucceeds(getBytes(ref(db, fd(A, id, 'i05-abc123.jpg'))))
+    }
+  })
+
+  it('refuses other roles, other tenants, a bad folder id, a bad file name, other types and files over 8 MB', async () => {
+    for (const db of [officerA(), securityA(), drvA1()]) {
+      await assertFails(uploadBytes(ref(db, fd(A, 'fdi_nopeaaaaaa', 'x.jpg')), jpeg(), JPEG))
+    }
+    await assertFails(uploadBytes(ref(adminA(), fd(B, 'fdi_otheraaaaa', 'x.jpg')), jpeg(), JPEG))
+    await assertFails(uploadBytes(ref(adminA(), fd(A, 'fdi_short', 'x.jpg')), jpeg(), JPEG))
+    await assertFails(uploadBytes(ref(adminA(), fd(A, 'fdi_badfileaaa', 'a b.jpg')), jpeg(), JPEG))
+    await assertFails(uploadBytes(ref(adminA(), fd(A, 'fdi_badtypeaaa', 'x.jpg')), jpeg(), { contentType: 'application/pdf' }))
+    await assertFails(uploadBytes(ref(adminA(), fd(A, 'fdi_bigfileaaa', 'x.jpg')), jpeg(8 * 1024 * 1024 + 1), JPEG))
+  })
+
+  it('reads stay inside the tenant and the three roles; nobody deletes', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), fd(A, 'fdi_seededaaaa', 'a.jpg')), jpeg(), JPEG)
+    })
+    for (const db of [adminA(), safetyA(), supA1(), supA2()]) await assertSucceeds(getBytes(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
+    for (const db of [officerA(), securityA(), drvA1()]) await assertFails(getBytes(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
+    for (const db of [adminA(), safetyA(), supA1()]) await assertFails(deleteObject(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
+  })
+})

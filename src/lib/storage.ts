@@ -28,6 +28,12 @@ export async function uploadPhoto(path: string, blob: Blob): Promise<void> {
   await sdk.uploadBytes(sdk.ref(storage, path), blob, { contentType: 'image/jpeg', cacheControl: 'private, max-age=3600' })
 }
 
+/** A first-day inspection file (photo or signature): the content type is the blob's own (JPEG or PNG). Storage rules allow create only. */
+export async function uploadInspectionFile(path: string, blob: Blob): Promise<void> {
+  const { sdk, storage } = await loadStorage()
+  await sdk.uploadBytes(sdk.ref(storage, path), blob, { contentType: blob.type === 'image/png' ? 'image/png' : 'image/jpeg', cacheControl: 'private, max-age=3600' })
+}
+
 /** Resumable upload for evidence photos (progress, cancel). Rejects when it fails or when `signal` aborts. */
 export async function uploadEvidencePhoto(path: string, blob: Blob, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<void> {
   const { sdk, storage } = await loadStorage()

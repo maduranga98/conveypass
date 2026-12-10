@@ -116,6 +116,16 @@ export type Reason =
   | 'month-invalid'
   | 'not-eligible'
   | 'gate-pass-exists'
+  | 'first-day-blocked'
+  | 'inspection-not-found'
+  | 'inspection-not-draft'
+  | 'inspection-open'
+  | 'inspection-incomplete'
+  | 'inspection-wrong-status'
+  | 'inspection-deadline-passed'
+  | 'inspection-deadline-invalid'
+  | 'inspection-evidence-invalid'
+  | 'inspection-name-required'
   | 'internal'
 
 /** Typed error: `code` is the gRPC-style code, `details.reason` is a stable key the client maps to a string. */

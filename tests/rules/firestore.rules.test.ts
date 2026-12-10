@@ -151,6 +151,15 @@ beforeEach(async () => {
         status: 'active', invalidatedReason: null, invalidatedAt: null,
       })
     }
+    // First-day inspections (Module 4B): one per contractor of tenant A, one in tenant B, each with an event; the template and the counter.
+    for (const [id, tenantId, contractorId] of [['fdi_c1aaaaaaaa', A, 'c1'], ['fdi_c2aaaaaaaa', A, 'c2'], ['fdi_b1aaaaaaaa', B, 'cB']] as const) {
+      await setDoc(doc(db, 'firstDayInspections', id), {
+        tenantId, contractorId, vehicleId: 'veh_a1', plate: 'WP LJ-4821', status: 'failed_open', result: 'fail', failedItemIds: ['i05'], correctionDeadline: 1, createdAt: 1,
+      })
+      await setDoc(doc(db, 'firstDayInspectionEvents', `${id}_e1`), { tenantId, contractorId, inspectionId: id, type: 'failed', actorId: 'safA', payload: {}, at: 1 })
+    }
+    await setDoc(doc(db, 'inspectionTemplates', `${A}_first_day`), { tenantId: A, items: [] })
+    await setDoc(doc(db, 'firstDayCounters', `${A}_2026`), { tenantId: A, last: 1 })
     // Visits: two of contractor c1 (one checked in, one checked out), one of c2, one in tenant B.
     for (const [id, tenantId, contractorId, status] of [
       ['vis_a1', A, 'c1', 'checked_in'], ['vis_a1_out', A, 'c1', 'checked_out'], ['vis_a2', A, 'c2', 'checked_in'], ['vis_b1', B, 'cB', 'checked_in'],
@@ -929,11 +938,11 @@ describe('setupInvites (Module 8)', () => {
 
 describe('platform operators (Module 9)', () => {
   const operator = () => as('op1', { role: 'platform', platformAdmin: true, email_verified: true })
-  const COLLECTIONS = ['tenants', 'users', 'contractors', 'vehicles', 'drivers', 'vehiclePlates', 'passes', 'gateEvents', 'auditLog', 'notifications', 'rateLimits', 'setupInvites', 'operators', 'platformAuditLog', 'penalties', 'penaltyTypes', 'inspections', 'visits', 'gatePasses', 'monthEndQualification'] as const
+  const COLLECTIONS = ['tenants', 'users', 'contractors', 'vehicles', 'drivers', 'vehiclePlates', 'passes', 'gateEvents', 'auditLog', 'notifications', 'rateLimits', 'setupInvites', 'operators', 'platformAuditLog', 'penalties', 'penaltyTypes', 'inspections', 'firstDayInspections', 'firstDayInspectionEvents', 'inspectionTemplates', 'firstDayCounters', 'visits', 'gatePasses', 'monthEndQualification'] as const
   const KNOWN_DOCS: Record<string, string[]> = {
     tenants: [A, B], users: ['adminA', 'drvA1', 'op1'], contractors: ['c1'], vehicles: ['veh_a1'], drivers: ['drvA1'],
     vehiclePlates: [`${A}_WPLJ4821`], passes: ['veh_a1_20260310'], gateEvents: ['den_platform'], auditLog: ['a1'], notifications: ['n_drv'],
-    rateLimits: ['drvA1_createUser'], setupInvites: ['c'.repeat(64)], operators: ['op1'], platformAuditLog: ['p1'], penalties: ['pen_c1'], penaltyTypes: ['pty_a'], inspections: ['insp_c1'], visits: ['vis_a1'], gatePasses: ['2026-03_veh_a1_drvA1'], monthEndQualification: [`${A}_2026-04`],
+    rateLimits: ['drvA1_createUser'], setupInvites: ['c'.repeat(64)], operators: ['op1'], platformAuditLog: ['p1'], penalties: ['pen_c1'], penaltyTypes: ['pty_a'], inspections: ['insp_c1'], firstDayInspections: ['fdi_c1aaaaaaaa'], firstDayInspectionEvents: ['fdi_c1aaaaaaaa_e1'], inspectionTemplates: [`${A}_first_day`], firstDayCounters: [`${A}_2026`], visits: ['vis_a1'], gatePasses: ['2026-03_veh_a1_drvA1'], monthEndQualification: [`${A}_2026-04`],
   }
 
   it('is denied on every collection: single reads (even of its own uid), lists, tenant-filtered queries and writes', async () => {
@@ -1086,6 +1095,65 @@ describe('inspections', () => {
 
   it('the clearance copy on a vehicle is not writable by anyone', async () => {
     for (const db of [adminA(), safetyA(), supA1()]) await assertFails(updateDoc(doc(db, 'vehicles', 'veh_a1'), { clearance: { status: 'cleared', inspectionId: 'insp_c1', reason: null, at: 1 } }))
+  })
+})
+
+describe('first-day inspections (Module 4B)', () => {
+  const list = (db: ReturnType<typeof adminA>, extra: ReturnType<typeof where>[] = []) =>
+    getDocs(query(collection(db, 'firstDayInspections'), where('tenantId', '==', A), ...extra))
+  const events = (db: ReturnType<typeof adminA>, id: string, extra: ReturnType<typeof where>[] = []) =>
+    getDocs(query(collection(db, 'firstDayInspectionEvents'), where('tenantId', '==', A), ...extra, where('inspectionId', '==', id)))
+
+  it('admin and Safety Officer read every inspection and event of their company, and nothing of another', async () => {
+    for (const db of [adminA(), safetyA()]) {
+      expect((await assertSucceeds(list(db))).docs.map((d) => d.id).sort()).toEqual(['fdi_c1aaaaaaaa', 'fdi_c2aaaaaaaa'])
+      await assertSucceeds(getDoc(doc(db, 'firstDayInspections', 'fdi_c2aaaaaaaa')))
+      await assertFails(getDoc(doc(db, 'firstDayInspections', 'fdi_b1aaaaaaaa')))
+      await assertFails(getDocs(query(collection(db, 'firstDayInspections'), where('tenantId', '==', B))))
+      await assertSucceeds(events(db, 'fdi_c2aaaaaaaa'))
+      await assertFails(getDocs(query(collection(db, 'firstDayInspectionEvents'), where('tenantId', '==', B))))
+    }
+  })
+
+  it('a supervisor reads only their own contractor’s inspections and events; the query must carry the contractor', async () => {
+    const db = supA1()
+    expect((await assertSucceeds(list(db, [where('contractorId', '==', 'c1')]))).docs.map((d) => d.id)).toEqual(['fdi_c1aaaaaaaa'])
+    await assertSucceeds(getDoc(doc(db, 'firstDayInspections', 'fdi_c1aaaaaaaa')))
+    await assertFails(getDoc(doc(db, 'firstDayInspections', 'fdi_c2aaaaaaaa')))
+    await assertFails(list(db))
+    await assertSucceeds(events(db, 'fdi_c1aaaaaaaa', [where('contractorId', '==', 'c1')]))
+    await assertFails(events(db, 'fdi_c2aaaaaaaa', [where('contractorId', '==', 'c2')]))
+  })
+
+  it('officer, security, drivers and signed-out users have no access at all', async () => {
+    for (const db of [officerA(), securityA(), drvA1(), env.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(db, 'firstDayInspections', 'fdi_c1aaaaaaaa')))
+      await assertFails(list(db))
+      await assertFails(events(db, 'fdi_c1aaaaaaaa'))
+    }
+  })
+
+  it('nobody writes an inspection, an event, a template or a counter from a client (callables only)', async () => {
+    for (const db of [adminA(), safetyA(), supA1(), securityA(), officerA()]) {
+      await assertFails(addDoc(collection(db, 'firstDayInspections'), { tenantId: A, contractorId: 'c1', status: 'passed', result: 'pass' }))
+      await assertFails(updateDoc(doc(db, 'firstDayInspections', 'fdi_c1aaaaaaaa'), { status: 'passed' }))
+      await assertFails(updateDoc(doc(db, 'firstDayInspections', 'fdi_c1aaaaaaaa'), { failedItemIds: [] }))
+      await assertFails(deleteDoc(doc(db, 'firstDayInspections', 'fdi_c1aaaaaaaa')))
+      await assertFails(addDoc(collection(db, 'firstDayInspectionEvents'), { tenantId: A, contractorId: 'c1', inspectionId: 'fdi_c1aaaaaaaa' }))
+      await assertFails(setDoc(doc(db, 'inspectionTemplates', `${A}_first_day`), { tenantId: A, items: [] }))
+      await assertFails(setDoc(doc(db, 'firstDayCounters', `${A}_2026`), { tenantId: A, last: 99 }))
+    }
+  })
+
+  it('the template and the serial counter cannot be read by any client (the callable serves the template)', async () => {
+    for (const db of [adminA(), safetyA(), supA1(), officerA()]) {
+      await assertFails(getDoc(doc(db, 'inspectionTemplates', `${A}_first_day`)))
+      await assertFails(getDoc(doc(db, 'firstDayCounters', `${A}_2026`)))
+    }
+  })
+
+  it('the first-day pointer on a vehicle is not writable by anyone', async () => {
+    for (const db of [adminA(), safetyA(), supA1()]) await assertFails(updateDoc(doc(db, 'vehicles', 'veh_a1'), { firstDayInspection: { inspectionId: 'fdi_c1aaaaaaaa', status: 'passed', correctionDeadline: null, at: 1 } }))
   })
 })
 

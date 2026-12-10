@@ -286,6 +286,9 @@ export interface DataPort {
 
   // ---- Inspections (every write is a callable or a trigger; clients only read) ----
   getInspection(inspectionId: string): Promise<InspectionData | null>
+  /** Module 4B: a first-day inspection and the company's template (null = none stored: the defaults apply). Read only; see firstDay.ts for the writes. */
+  getFirstDayInspection(inspectionId: string): Promise<import('./firstDay.js').FirstDayRecord | null>
+  getFirstDayTemplate(tenantId: string): Promise<import('./firstDayTemplate.js').FirstDayTemplate | null>
   /**
    * ONE transaction for everything that changes a vehicle's clearance: reads the vehicle and its current inspection (the
    * one `vehicle.clearance.inspectionId` points to), hands both to `plan` (pure; throws HttpsError to refuse; `null` = no

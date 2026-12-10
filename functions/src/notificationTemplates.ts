@@ -13,6 +13,12 @@ export type NotificationType =
   | 'entry_denied'
   | 'sla_overdue'
   | 'security_new_device'
+  | 'inspection_failed'
+  | 'inspection_critical_failure'
+  | 'inspection_reminder'
+  | 'inspection_correction_submitted'
+  | 'inspection_passed_after_correction'
+  | 'inspection_auto_suspended'
 
 export interface Text {
   title: string
@@ -57,6 +63,31 @@ export const templates = {
   securityNewDevice: (p: { name: string }): Text => ({
     title: 'Security sign-in on a new device',
     body: `${p.name} signed in on a new device`,
+  }),
+  // First-day inspection (Module 4B)
+  inspectionFailed: (p: { plateNo: string; failed: number; top: string[]; deadline: string }): Text => ({
+    title: `Vehicle ${p.plateNo} has an error`,
+    body: `${plural(p.failed, 'item', 'items')} failed${p.top.length > 0 ? ` (${p.top.join(', ')})` : ''}. Correction due ${p.deadline}.`,
+  }),
+  inspectionCritical: (p: { plateNo: string; reason: string }): Text => ({
+    title: `Vehicle ${p.plateNo} suspended`,
+    body: `Inspection: ${p.reason}. The vehicle is suspended until it passes a new inspection.`,
+  }),
+  inspectionReminder: (p: { plateNo: string; open: number }): Text => ({
+    title: `Vehicle ${p.plateNo}: correction due soon`,
+    body: `${plural(p.open, 'item', 'items')} still open. Correction due in 24h or less.`,
+  }),
+  inspectionCorrectionSubmitted: (p: { plateNo: string }): Text => ({
+    title: 'Corrections ready for re-verification',
+    body: `${p.plateNo}: the contractor corrected the failed items`,
+  }),
+  inspectionCleared: (p: { plateNo: string }): Text => ({
+    title: `Vehicle ${p.plateNo} corrected and cleared`,
+    body: 'All failed inspection items were re-verified',
+  }),
+  inspectionSuspended: (p: { plateNo: string }): Text => ({
+    title: `Vehicle ${p.plateNo} suspended`,
+    body: 'Inspection issues were not corrected by the deadline. Re-inspect after the contractor corrects them.',
   }),
   slaOverdue: (p: { plateNo: string; waitingFor: 'supervisor' | 'officer'; minutes: number }): Text => ({
     title: 'Approval overdue',

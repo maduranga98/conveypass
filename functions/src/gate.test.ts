@@ -3,6 +3,8 @@ import { revokePass } from './approvals.js'
 import { dateKey } from './dates.js'
 import { DEFAULT_CHECKLIST } from './defaultChecklist.js'
 import { checkIn, denyEntry, OFFLINE_MAX_AGE_MS } from './gate.js'
+import { DEFAULT_FIRST_DAY_SETTINGS } from './firstDayLogic.js'
+import { defaultFirstDayTemplate } from './firstDayTemplate.js'
 import { resolveVehicle, updateTenantSettings } from './passes.js'
 import { admin, caller, drv1, makeWorld, NOW, rejects, sup1, userDoc, type World } from './test-utils.js'
 import type { Caller, PassData, PassStatus } from './types.js'
@@ -351,5 +353,27 @@ describe('updateTenantSettings: gates', () => {
   })
   it('only admins', async () => {
     for (const c of [officer(), security(), sup1()]) await rejects(save(c, [{ id: 'main', name: 'Main' }]), 'permission-denied', 'forbidden')
+  })
+})
+
+describe('first-day inspection (Module 4B) at the pass check-in', () => {
+  const body = () => ({ passId: pid(), expectedAttempt: 1, gateId: 'main', requestId: R1 })
+  it('lets a vehicle with no inspection in unless the company requires one', async () => {
+    seed('officer_approved')
+    await expect(checkIn(w.deps, security(), body())).resolves.toMatchObject({ status: 'checked_in' })
+  })
+  it('refuses a vehicle without a passed inspection when the company requires it', async () => {
+    seed('officer_approved')
+    w.firstDayTemplates.set('T1', { ...defaultFirstDayTemplate('T1', 0), settings: { ...DEFAULT_FIRST_DAY_SETTINGS, requireFirstDayInspection: true } })
+    await rejects(checkIn(w.deps, security(), body()), 'failed-precondition', 'first-day-blocked')
+  })
+  it('refuses open issues when entry during correction is not allowed, and allows them (with a warning) when it is', async () => {
+    seed('officer_approved')
+    w.vehicles.set(VID, { ...(w.vehicles.get(VID) as never), firstDayInspection: { inspectionId: 'fdi_aaaaaaaaaa', status: 'failed_open', correctionDeadline: NOW_MS + 3_600_000, at: NOW_MS } })
+    w.firstDayInspections.set('fdi_aaaaaaaaaa', { tenantId: 'T1', status: 'failed_open', correctionDeadline: NOW_MS + 3_600_000 } as never)
+    w.firstDayTemplates.set('T1', { ...defaultFirstDayTemplate('T1', 0), settings: { ...DEFAULT_FIRST_DAY_SETTINGS, allowEntryDuringCorrection: false } })
+    await rejects(checkIn(w.deps, security(), body()), 'failed-precondition', 'first-day-blocked')
+    w.firstDayTemplates.delete('T1')
+    await expect(checkIn(w.deps, security(), body())).resolves.toMatchObject({ status: 'checked_in' })
   })
 })

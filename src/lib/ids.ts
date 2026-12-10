@@ -20,3 +20,6 @@ export const newInspectionId = (): string => `insp_${randomSuffix()}`
 
 /** `vis_` + 10 random chars [a-z0-9] (crypto). Chosen by the browser so a retried visit check-in is recognised and never creates a second visit. */
 export const newVisitId = (): string => `vis_${randomSuffix()}`
+
+/** `fdi_` + 10 random chars [a-z0-9] (crypto). Chosen by the browser so first-day inspection photos can be uploaded to the inspection's own folder first and a retry is idempotent. */
+export const newFirstDayId = (): string => `fdi_${randomSuffix()}`
