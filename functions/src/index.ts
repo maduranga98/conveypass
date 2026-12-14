@@ -42,6 +42,7 @@ import * as deletion from './deletion.js'
 import * as gatePasses from './gatePasses.js'
 import { gatePassPort } from './gatePassPort.js'
 import * as importDriversApi from './importDrivers.js'
+import * as reissuePinsApi from './reissuePins.js'
 import * as visits from './visits.js'
 import { visitPort } from './visitsPort.js'
 
@@ -54,6 +55,7 @@ setGlobalOptions({ region: REGION, maxInstances: 10, enforceAppCheck: ENFORCE_AP
 export const createUser = callable('createUser', core.createUser, { rateLimit: true, secrets: [PIN_PEPPER] })
 export const importDrivers = callable('importDrivers', importDriversApi.importDrivers, { timeoutSeconds: 300, rateLimit: true, secrets: [PIN_PEPPER] })
 export const reissuePin = callable('reissuePin', core.reissuePin, { rateLimit: true, secrets: [PIN_PEPPER] })
+export const reissuePins = callable('reissuePins', reissuePinsApi.reissuePins, { timeoutSeconds: 300, rateLimit: true, secrets: [PIN_PEPPER] })
 export const revealPin = callable('revealPin', core.revealPin, { rateLimit: true, secrets: [PIN_PEPPER] })
 // Module 12: PIN sign-in. Unauthenticated: throttled per hashed IP and device, one uniform failure, App Check through the
 // global flag. Returns a custom token; the client calls signInWithCustomToken.

@@ -4,42 +4,42 @@ import { TEST_PEPPER } from './test-utils.js'
 
 describe('isTrivialPin', () => {
   it.each([
-    '00000000', '77777777', // one digit
-    '12345678', '87654321', '01234567', '98765432', '90123499', '55432100', // runs of 4+
-    '12121212', '90909090', // ^(\d\d)\1{3}$
-    '48294829', '10001000', // ^(\d{4})\1$
-    '11223344', '20252025', '14725836', // deny list
-    '40000071', // four of one digit in a row
-    '1234567', '123456789', 'abcdefgh', // not 8 digits
+    '000000', '777777', // one digit
+    '123456', '654321', '012345', '987654', '901234', '554321', // runs of 4+
+    '121212', '909090', // ^(\d\d)\1{2}$
+    '482482', '100100', // ^(\d{3})\1$
+    '112233', '202520', '147258', // deny list
+    '400007', // four of one digit in a row
+    '12345', '1234567', 'abcdef', // not 6 digits
   ])('flags %s', (pin) => expect(isTrivialPin(pin)).toBe(true))
 
-  it.each(['48291736', '59302847', '70413958', '13572468', '90817263'])('accepts %s', (pin) => expect(isTrivialPin(pin)).toBe(false))
+  it.each(['482917', '593028', '704139', '135724', '908172'])('accepts %s', (pin) => expect(isTrivialPin(pin)).toBe(false))
 })
 
 describe('generatePin', () => {
-  it('always 8 digits and never trivial (property test over many generations)', () => {
+  it('always 6 digits and never trivial (property test over many generations)', () => {
     for (let i = 0; i < 20_000; i++) {
       const pin = generatePin()
-      expect(pin).toMatch(/^\d{8}$/)
+      expect(pin).toMatch(/^\d{6}$/)
       expect(isTrivialPin(pin)).toBe(false)
     }
   })
   it('pads short numbers and skips trivial draws', () => {
-    const draws = [12345678, 1234, 48291736]
-    expect(generatePin(() => draws.shift() as number)).toBe('48291736')
-    expect(generatePin(() => 4829173)).toBe('04829173')
+    const draws = [123456, 1234, 482917]
+    expect(generatePin(() => draws.shift() as number)).toBe('482917')
+    expect(generatePin(() => 48291)).toBe('048291')
   })
 })
 
 describe('normalisePin / formatPin', () => {
   it('strips spaces and dashes, refuses everything else', () => {
-    expect(normalisePin('4829 1736')).toBe('48291736')
-    expect(normalisePin(' 4829-1736 ')).toBe('48291736')
-    for (const bad of ['4829173', '482917361', '4829 173a', '', null, 48291736, '٤٨٢٩١٧٣٦', 'x'.repeat(40)]) {
+    expect(normalisePin('482 917')).toBe('482917')
+    expect(normalisePin(' 482-917 ')).toBe('482917')
+    for (const bad of ['48291', '4829173', '48291736', '482 91a', '', null, 482917, '٤٨٢٩١٧', 'x'.repeat(40)]) {
       expect(normalisePin(bad)).toBeNull()
     }
   })
-  it('formats as 1234 5678', () => expect(formatPin('48291736')).toBe('4829 1736'))
+  it('formats as 123 456', () => expect(formatPin('482917')).toBe('482 917'))
 })
 
 describe('keys', () => {

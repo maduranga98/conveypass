@@ -41,7 +41,7 @@ const mmss = (ms: number): string => {
 }
 
 /**
- * `/login`: the PIN screen for drivers and security (Module 12). Logo, "Enter your PIN", eight boxes (4 + 4) and a big
+ * `/login`: the PIN screen for drivers and security (Module 12). Logo, "Enter your PIN", six boxes (3 + 3) and a big
  * keypad. A real keyboard and paste work too. The 8th digit sends at once; the server finds who it is and returns a
  * custom token. Office staff follow the small link to `/login/staff`. A `next` return URL survives both ways.
  */
@@ -189,7 +189,7 @@ export function PinScreen({ notice, staffHref }: { notice: string | null; staffH
                 data-filled={d !== undefined}
                 className={cn(
                   'grid aspect-square min-w-0 flex-1 place-items-center rounded-xl border-2 text-xl font-extrabold text-ink transition-colors sm:text-2xl',
-                  i === 4 && 'ml-2 sm:ml-4',
+                  i === 3 && 'ml-2 sm:ml-4',
                   d !== undefined
                     ? 'border-brand bg-surface'
                     : i === digits.length && !disabled

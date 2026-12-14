@@ -335,7 +335,7 @@ export interface Deps {
   storage: StoragePort
   /** `veh_` + 10 random chars. */
   newVehicleId: () => string
-  /** A fresh, non-trivial 8-digit PIN (`generatePin`). */
+  /** A fresh, non-trivial 6-digit PIN (`generatePin`). */
   newPin: () => string
   /** The PIN_PEPPER secret. Read lazily: only the functions that bind the secret call it. */
   pinPepper: () => string | undefined

@@ -65,27 +65,27 @@ describe('migrate:pin-login', () => {
   })
 
   it('--apply keeps the uid and claims, removes email and password, creates pinIndex, audits without the PIN', async () => {
-    w.pinQueue = ['48291736', '48291736', '59302847'] // the second person's first PIN collides: retried
+    w.pinQueue = ['482917', '482917', '593028'] // the second person's first PIN collides: retried
     const out = join(dir, 'pins.csv')
     expect(await migratePinLogin(w.io, { apply: true, out, repoRoot: REPO, pepper: PEPPER })).toBe(0)
     expect(w.auth.get('d1')).toEqual({ displayName: 'Dan', disabled: false, claims: { role: 'driver', tenantId: 'T1', contractorId: 'C1' } })
     expect(w.auth.get('s1')).toEqual({ displayName: '=Sam', disabled: true, claims: { role: 'security', tenantId: 'T1' } })
-    expect(w.pins.get(pinKey('48291736', PEPPER))).toEqual({ uid: 'd1', tenantId: 'T1', role: 'driver' })
-    expect(w.pins.get(pinKey('59302847', PEPPER))).toEqual({ uid: 's1', tenantId: 'T1', role: 'security' })
+    expect(w.pins.get(pinKey('482917', PEPPER))).toEqual({ uid: 'd1', tenantId: 'T1', role: 'driver' })
+    expect(w.pins.get(pinKey('593028', PEPPER))).toEqual({ uid: 's1', tenantId: 'T1', role: 'security' })
     expect(w.users.get('d1')).toMatchObject({ loginType: 'pin', mustChangePassword: false, pinVersion: 1 })
     expect(w.audits).toHaveLength(2)
-    expect(JSON.stringify(w.audits)).not.toMatch(/48291736|59302847/)
+    expect(JSON.stringify(w.audits)).not.toMatch(/482917|593028/)
     expect(w.lines.join('\n')).not.toMatch(/4829|5930/)
     expect(w.lines.join('\n')).toContain('DELETE that file')
   })
 
   it('writes the CSV with mode 0600: name, role, company, PIN (formula-safe)', async () => {
     const out = join(dir, 'pins.csv')
-    w.pinQueue = ['48291736', '59302847']
+    w.pinQueue = ['482917', '593028']
     await migratePinLogin(w.io, { apply: true, out, repoRoot: REPO, pepper: PEPPER })
     expect(statSync(out).mode & 0o777).toBe(0o600)
     const lines = readFileSync(out, 'utf8').trim().split('\r\n')
-    expect(lines).toEqual(['name,role,company,pin', 'Dan,driver,Haul Co,4829 1736', "'=Sam,security,Acme Cement,5930 2847"])
+    expect(lines).toEqual(['name,role,company,pin', 'Dan,driver,Haul Co,482 917', "'=Sam,security,Acme Cement,593 028"])
   })
 
   it('refuses --out inside the repository, an existing file, and --apply without --out', async () => {
@@ -101,7 +101,7 @@ describe('migrate:pin-login', () => {
   })
 
   it('is idempotent: migrated accounts are skipped on the next run', async () => {
-    w.pinQueue = ['48291736', '59302847']
+    w.pinQueue = ['482917', '593028']
     await migratePinLogin(w.io, { apply: true, out: join(dir, 'a.csv'), repoRoot: REPO, pepper: PEPPER })
     expect((await w.io.listCandidates()).length).toBe(0)
   })

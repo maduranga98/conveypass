@@ -25,8 +25,8 @@ import { createVehicle, importVehicles, setContractorStatus, setVehicleDrivers, 
 const VID = 'veh_aaaaaaaaaa'
 const DAY = dateKey('Asia/Colombo', new Date(NOW * 1000))
 const PASSWORD = 'Sup3rSecret!pw'
-let PIN = '48291736'
-let REISSUED = '59302847'
+let PIN = '482917'
+let REISSUED = '593028'
 const NEW_PASSWORD = 'An0therSecret!pw'
 const R1 = '11111111-1111-4111-8111-111111111111'
 const R2 = '22222222-2222-4222-8222-222222222222'
@@ -132,7 +132,7 @@ describe('audit redaction: every write path', () => {
     const vw = makeVisitWorld(w)
     const sec = caller('sec', 'security')
     const yard = caller('yard1', 'yard')
-    const pin = '48291736'
+    const pin = '482917'
     giveCheckedInPass(w, VID, 'drv1')
     givePass(vw.gatePasses, VID, 'drv1')
     await recordInspection(w.deps, caller('safe1', 'safety'), { inspectionId: 'insp_cccccccccc', vehicleId: VID, result: 'approved', notes: '' })

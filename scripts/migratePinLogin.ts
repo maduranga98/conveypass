@@ -3,7 +3,7 @@
 //
 // For each `users` doc with role driver or security that is not yet `loginType: 'pin'`:
 //   the Auth user is deleted and recreated with the SAME uid and no email or password (disabled state kept), claims
-//   re-applied; a new 8-digit PIN gets a `pinIndex/{hmac}` doc (created only if free, so PINs stay globally unique);
+//   re-applied; a new 6-digit PIN gets a `pinIndex/{hmac}` doc (created only if free, so PINs stay globally unique);
 //   the users doc gets `loginType: 'pin'`, `mustChangePassword: false`, `pinVersion: 1`, `sessionsRevokedAt` (now);
 //   one audit entry `user.migratePinLogin` (no PIN). The PINs go to ONE place: a CSV at --out (mode 0600, outside the
 //   repo), for delivering them by hand. Dry run by default; `--apply` writes.

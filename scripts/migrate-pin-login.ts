@@ -5,7 +5,7 @@
  *   PIN_PEPPER="$(gcloud secrets versions access latest --secret=PIN_PEPPER --project <id>)" \
  *     npm run migrate:pin-login -- --env staging --apply --out ~/convoypass-staging-pins.csv
  *
- * Same uid, claims re-applied, no email or password left on the Auth user; a new 8-digit PIN per person, written ONLY to
+ * Same uid, claims re-applied, no email or password left on the Auth user; a new 6-digit PIN per person, written ONLY to
  * the --out CSV (outside the repo, mode 0600). Environment handling (banner, prod confirmation, credentials):
  * scripts/lib/env.ts. Logic: scripts/migratePinLogin.ts.
  */

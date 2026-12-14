@@ -1,5 +1,6 @@
 import { dateKey, DEFAULT_TIMEZONE } from '@/lib/dates'
 import { isoFromDateKey, type EligibilityStatus } from '@/lib/expiry'
+import { effectiveQualificationTypes } from '@/lib/requirementLogic'
 import { effectiveVehicleTypes } from '@/lib/vehicleTypes'
 import { useSession } from '@/features/auth/useAuth'
 import { useTenant } from '@/features/passes/queries'
@@ -11,6 +12,7 @@ export function useTenantDocuments() {
   return {
     isPending: tenant.isPending,
     vehicleTypes: effectiveVehicleTypes(tenant.data?.vehicleTypes),
+    qualificationTypes: effectiveQualificationTypes(tenant.data?.qualificationTypes),
     today: isoFromDateKey(dateKey(tenant.data?.timezone ?? DEFAULT_TIMEZONE)),
   }
 }

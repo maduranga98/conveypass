@@ -23,7 +23,7 @@ describe('createUser: permission matrix', () => {
 
   it('admin can create a security user: a PIN once, an Auth user with no email and no password', async () => {
     const { uid, pin } = await createUser(w.deps, admin(), securityInput)
-    expect(pin).toMatch(/^\d{8}$/)
+    expect(pin).toMatch(/^\d{6}$/)
     expect(isTrivialPin(pin as string)).toBe(false)
     expect(w.authUsers.get(uid)).toEqual({ disabled: false, displayName: 'Guard' })
     expect(w.claims.get(uid)).toEqual({ role: 'security', tenantId: 'T1' })
@@ -62,7 +62,7 @@ describe('createUser: permission matrix', () => {
 
   it('admin can create a driver: PIN once, no credentials on the Auth user, phone is contact info only', async () => {
     const { uid, pin } = await createUser(w.deps, admin(), driverInput)
-    expect(pin).toMatch(/^\d{8}$/)
+    expect(pin).toMatch(/^\d{6}$/)
     expect(w.users.get(uid)).toMatchObject({ phone: '94779998888', email: null, contractorId: 'C1', loginType: 'pin', mustChangePassword: false })
     expect(w.authUsers.get(uid)).toEqual({ disabled: false, displayName: 'Drv' })
     expect(w.claims.get(uid)).toEqual({ role: 'driver', tenantId: 'T1', contractorId: 'C1' })
@@ -96,16 +96,16 @@ describe('createUser: permission matrix', () => {
   })
 
   it('a PIN collision is retried with a new PIN (uniqueness across tenants)', async () => {
-    w.pins.set(pinKey('48291736', TEST_PEPPER), { uid: 'someone', tenantId: 'T2', role: 'driver' })
-    w.pinQueue = ['48291736', '48291736', '59302847']
+    w.pins.set(pinKey('482917', TEST_PEPPER), { uid: 'someone', tenantId: 'T2', role: 'driver' })
+    w.pinQueue = ['482917', '482917', '593028']
     const { uid, pin } = await createUser(w.deps, admin(), driverInput)
-    expect(pin).toBe('59302847')
-    expect(w.pins.get(pinKey('48291736', TEST_PEPPER))?.uid).toBe('someone')
-    expect(w.pins.get(pinKey('59302847', TEST_PEPPER))?.uid).toBe(uid)
+    expect(pin).toBe('593028')
+    expect(w.pins.get(pinKey('482917', TEST_PEPPER))?.uid).toBe('someone')
+    expect(w.pins.get(pinKey('593028', TEST_PEPPER))?.uid).toBe(uid)
   })
 
   it('concurrent creations never hand out the same PIN', async () => {
-    w.pinQueue = ['48291736', '48291736', '59302847', '70413958']
+    w.pinQueue = ['482917', '482917', '593028', '704139']
     const [a, b] = await Promise.all([createUser(w.deps, admin(), driverInput), createUser(w.deps, admin(), securityInput)])
     expect(a.pin).not.toBe(b.pin)
     expect(w.pins.size).toBe(2)
@@ -338,7 +338,7 @@ describe('reissuePin', () => {
     const { uid, pin: old } = await pinUser()
     w.users.set(uid, { ...(w.users.get(uid) as NonNullable<ReturnType<typeof w.users.get>>), knownDevices: { abc: {} } } as never)
     const { pin } = await reissuePin(w.deps, admin(), { uid })
-    expect(pin).toMatch(/^\d{8}$/)
+    expect(pin).toMatch(/^\d{6}$/)
     expect(pin).not.toBe(old)
     expect(w.pins.has(pinKey(old, TEST_PEPPER))).toBe(false)
     expect(w.pins.get(pinKey(pin, TEST_PEPPER))).toEqual({ uid, tenantId: 'T1', role: 'driver' })
@@ -420,8 +420,8 @@ describe('revealPin', () => {
   })
 
   it('a sealed value does not open for another uid, version or pepper', () => {
-    const sealed = sealPin('48201357', 'u1', 2, TEST_PEPPER)
-    expect(openPin(sealed, 'u1', 2, TEST_PEPPER)).toBe('48201357')
+    const sealed = sealPin('482013', 'u1', 2, TEST_PEPPER)
+    expect(openPin(sealed, 'u1', 2, TEST_PEPPER)).toBe('482013')
     expect(openPin(sealed, 'u2', 2, TEST_PEPPER)).toBeNull()
     expect(openPin(sealed, 'u1', 3, TEST_PEPPER)).toBeNull()
     expect(openPin(sealed, 'u1', 2, `${TEST_PEPPER}-other`)).toBeNull()

@@ -1,4 +1,4 @@
-// `loginWithPin` (Module 12): drivers and security type one 8-digit PIN; the server finds who they are and returns a
+// `loginWithPin` (Module 12): drivers and security type one 6-digit PIN; the server finds who they are and returns a
 // custom token. Unauthenticated, so it is throttled per hashed IP and per hashed device BEFORE any lookup, and every
 // failure (wrong, unknown, suspended, disabled, malformed, throttled) looks the same: one error, one message, after the
 // same minimum delay. The PIN is never stored, logged or returned; only HMACs under PIN_PEPPER are.

@@ -61,7 +61,7 @@ export function PrintableCard({ issued }: { issued: IssuedPin }) {
 }
 
 /**
- * The one-time PIN card (Module 12): large `1234 5678`, name, role and company, with Copy, Share by WhatsApp and Print
+ * The one-time PIN card (Module 12): large `123 456`, name, role and company, with Copy, Share by WhatsApp and Print
  * card. It can only be closed with "I've given it to them"; the caller then drops the PIN from memory.
  */
 export function PinCardModal({ issued, onDone }: { issued: IssuedPin | null; onDone: () => void }) {

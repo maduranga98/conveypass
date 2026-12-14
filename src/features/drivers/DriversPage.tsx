@@ -18,7 +18,10 @@ import { formatPhone } from '@/lib/credentials'
 import { apiErrorMessage } from '@/lib/errors'
 import { ELIGIBILITY_STATUSES } from '@/lib/expiry'
 import { strings } from '@/lib/strings'
-import { eligibilityOf } from '@/features/shared/documents'
+import { eligibilityOf, useTenantDocuments } from '@/features/shared/documents'
+import { ExportExpiredButton } from '@/features/shared/ExportExpiredButton'
+import { DRIVER_EXPORT_COLUMNS, expiredDriverRows } from '@/features/shared/expiredExport'
+import { BulkReissuePinsDialog } from '@/features/admin/BulkReissuePinsDialog'
 import { ReissuePinDialog, type ReissueTarget } from '@/features/admin/ReissuePinDialog'
 import { useShowPin } from '@/features/admin/ShowPinDialog'
 import { LastSignIn } from '@/features/admin/LastSignIn'
@@ -47,6 +50,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
   const contractors = useContractorList(scope)
   const accounts = useDriverAccounts(scope)
   const blocked = useBlocked(scope)
+  const { qualificationTypes, today } = useTenantDocuments()
 
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
@@ -60,6 +64,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
   const [detailId, setDetailId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [bulkReissuing, setBulkReissuing] = useState(false)
 
   const items = useMemo(() => drivers.data?.items ?? [], [drivers.data])
   const contractorNames = useMemo(() => new Map((contractors.data ?? []).map((c) => [c.id, c.name])), [contractors.data])
@@ -86,6 +91,11 @@ export default function DriversPage({ scope }: { scope: Scope }) {
           ),
       ),
     [items, status, eligibility, contractorId, search, vehiclesByDriver],
+  )
+  // Bulk reissue covers the active drivers in the current view (so an admin can narrow it by contractor first). Officers cannot reissue.
+  const bulkTargets = useMemo(
+    () => filtered.filter((d) => d.status === 'active' && d.id !== uid).map((d) => ({ id: d.id, name: d.name, phone: d.phone ? formatPhone(d.phone) : '' })),
+    [filtered, uid],
   )
   const { visible, hasMore, remaining, showMore } = usePaged(filtered)
   const closeForm = () => {
@@ -217,7 +227,17 @@ export default function DriversPage({ scope }: { scope: Scope }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ExportExpiredButton
+            build={() => expiredDriverRows(items, (id) => contractorNames.get(id) ?? '', qualificationTypes, today)}
+            columns={DRIVER_EXPORT_COLUMNS}
+            fileName={`convoypass-expired-drivers-${today}.csv`}
+          />
+          {scope !== 'officer' && (
+            <Button variant="secondary" icon={<KeyRound aria-hidden className="size-4" />} disabled={bulkTargets.length === 0} onClick={() => setBulkReissuing(true)}>
+              {strings.reissue.bulk.button}
+            </Button>
+          )}
           <Button variant="secondary" icon={<Upload aria-hidden className="size-4" />} onClick={() => setImporting(true)}>
             {t.import.button}
           </Button>
@@ -276,6 +296,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
       <DriverDrawer scope={scope} driver={items.find((d) => d.id === detailId) ?? null} contractorName={contractorNames.get(items.find((d) => d.id === detailId)?.contractorId ?? '')} onClose={() => setDetailId(null)} />
       <DriverFormModal scope={scope} target={formFor} onClose={closeForm} />
       <DriverImportModal scope={scope} open={importing} onClose={() => setImporting(false)} />
+      <BulkReissuePinsDialog targets={bulkTargets} open={bulkReissuing} onClose={() => setBulkReissuing(false)} />
       <ReissuePinDialog target={reissuing} onClose={() => setReissuing(null)} />
       {showPinModal}
       <ConfirmDialog

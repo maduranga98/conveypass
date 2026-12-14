@@ -5,9 +5,9 @@ export const TENANT = 't1'
 export const CONTRACTOR = 'c1'
 export const VEHICLE = 'veh_e2etest001'
 export const PLATE = 'WP LJ-4821'
-/** Module 12: drivers and security sign in with an 8-digit PIN (hashed into pinIndex with the emulator's dev pepper). */
-export const DRIVER_PIN = '48291736'
-export const SECURITY_PIN = '59302847'
+/** Module 12: drivers and security sign in with an 6-digit PIN (hashed into pinIndex with the emulator's dev pepper). */
+export const DRIVER_PIN = '482917'
+export const SECURITY_PIN = '593028'
 
 export const STAFF = {
   admin: { email: 'admin@e2e.test', name: 'Ann Admin' },

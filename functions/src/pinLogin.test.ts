@@ -14,7 +14,7 @@ const DEV_B = '1b6f5a64-3c1e-4c1a-9f57-0c1d2e3f4a5b'
 const device = (i: number) => `${String(i).padStart(8, '0')}-3c1e-4c1a-9f57-0c1d2e3f4a5b`
 const IP_A = '203.0.113.7'
 const IP_B = '198.51.100.9'
-const WRONG = '13572468'
+const WRONG = '135724'
 
 interface LoginWorld {
   w: World
@@ -184,7 +184,7 @@ describe('loginWithPin: one failure shape for everything', () => {
       () => login(dis.pin),
       () => login('1234'),
       () => login('abcdefgh'),
-      () => login(12345678),
+      () => login(123456),
       () => login(drv.pin, 'not-a-uuid'),
       () => loginWithPin(lw.deps, null, IP_A),
     ]
