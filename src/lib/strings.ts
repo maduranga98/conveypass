@@ -1915,6 +1915,12 @@ export const strings = {
     showMore: (n: number) => `Show more (${n})`,
   },
 
+  expiredExport: {
+    button: 'Export expired',
+    none: 'Nothing has expired.',
+    done: (n: number) => `${n} ${n === 1 ? 'record' : 'records'} exported`,
+  },
+
   vehicles: {
     title: 'Vehicles',
     add: 'Add vehicle',

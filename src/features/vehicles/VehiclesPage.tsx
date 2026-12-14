@@ -17,6 +17,8 @@ import { ClearanceBadge } from '@/features/inspections/ClearanceBadge'
 import { clearanceOfVehicle } from '@/features/inspections/model'
 import { useBlocked } from '@/features/penalties/feed'
 import { BlockedBadge } from '@/features/penalties/PenaltyBadges'
+import { ExportExpiredButton } from '@/features/shared/ExportExpiredButton'
+import { expiredVehicleRows, VEHICLE_EXPORT_COLUMNS } from '@/features/shared/expiredExport'
 import { eligibilityOf, useTenantDocuments } from '@/features/shared/documents'
 import { matchesSearch, usePaged } from '@/features/shared/list'
 import { ListToolbar } from '@/features/shared/ListToolbar'
@@ -39,7 +41,7 @@ export default function VehiclesPage({ scope }: { scope: Scope }) {
   const blocked = useBlocked(scope)
   const preTrip = usePreTripToday(scope)
   const contractors = useContractorList(scope)
-  const { vehicleTypes } = useTenantDocuments()
+  const { vehicleTypes, today } = useTenantDocuments()
 
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
@@ -150,7 +152,12 @@ export default function VehiclesPage({ scope }: { scope: Scope }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ExportExpiredButton
+            build={() => expiredVehicleRows(items, (id) => contractorNames.get(id) ?? '', today)}
+            columns={VEHICLE_EXPORT_COLUMNS}
+            fileName={`convoypass-expired-vehicles-${today}.csv`}
+          />
           <Button variant="secondary" icon={<Upload aria-hidden className="size-4" />} onClick={() => setImporting(true)}>
             {t.import.button}
           </Button>
