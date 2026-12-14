@@ -19,7 +19,7 @@ describe('importDrivers', () => {
     expect(created).toBe(2)
     for (const r of results) {
       expect(r.ok).toBe(true)
-      expect(r.pin).toMatch(/^\d{8}$/)
+      expect(r.pin).toMatch(/^\d{6}$/)
       expect(w.claims.get(r.uid as string)).toEqual({ role: 'driver', tenantId: 'T1', contractorId: 'C1' })
       expect(w.pins.get(pinKey(r.pin as string, TEST_PEPPER))).toMatchObject({ uid: r.uid, tenantId: 'T1', role: 'driver' })
     }

@@ -27,10 +27,10 @@ describe('session limits mirror (Module 12)', () => {
 })
 
 describe('pin helpers', () => {
-  it('keeps digits only, at most 8, and formats 4 + 4', () => {
-    expect(pinDigits(' 4829 1736 ')).toBe('48291736')
-    expect(pinDigits('4829-17369')).toBe('48291736')
-    expect(formatPin('48291736')).toBe('4829 1736')
+  it('keeps digits only, at most 6, and formats 3 + 3', () => {
+    expect(pinDigits(' 482 917 ')).toBe('482917')
+    expect(pinDigits('4829-17369')).toBe('482917')
+    expect(formatPin('482917')).toBe('482 917')
     expect(formatPin('482')).toBe('482')
   })
 })

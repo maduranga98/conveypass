@@ -3,7 +3,7 @@
 // PIN_PEPPER secret, and a sealed (encrypted) copy in `pinVault/{uid}` is opened only by `revealPin` (end of this file).
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, randomInt } from 'node:crypto'
 
-export const PIN_LENGTH = 8
+export const PIN_LENGTH = 6
 
 /**
  * The emulator's pepper when `functions/.secret.local` sets none. Only ever used when FUNCTIONS_EMULATOR=true (and by the
@@ -24,26 +24,27 @@ export function assertPepper(pepper: string | undefined): string {
   return pepper
 }
 
-/** `1234 5678` / `1234-5678` / ` 12345678 ` -> `12345678`; anything that is not exactly 8 digits then -> null. */
+/** `123 456` / `123-456` / ` 123456 ` -> `123456`; anything that is not exactly 6 digits then -> null. */
 export function normalisePin(input: unknown): string | null {
   if (typeof input !== 'string' || input.length > 32) return null
   const digits = input.replace(/[\s-]/g, '')
-  return /^\d{8}$/.test(digits) ? digits : null
+  return /^\d{6}$/.test(digits) ? digits : null
 }
 
-/** Common or memorable 8-digit values, refused at generation. */
+/** Common or memorable 6-digit values, refused at generation. */
 export const PIN_DENY_LIST: ReadonlySet<string> = new Set([
-  '12345678', '87654321', '11223344', '12341234', '12121212', '11112222', '12344321', '13579135', '24682468', '19191919',
-  '01234567', '98765432', '20202020', '19901990', '20002000', '20242024', '20252025', '20262026', '14725836', '15975346',
-  '12369874', '78963214', '00001111', '99998888', '10203040', '11221122', '69696969', '42424242', '13131313', '77777778',
+  '123456', '654321', '112233', '123123', '121212', '111222', '123321', '135791', '246824', '191919',
+  '012345', '987654', '202020', '199019', '200020', '202420', '202520', '202620', '147258', '159753',
+  '123698', '789632', '000111', '999888', '102030', '112211', '696969', '424242', '131313', '777778',
+  '123654', '321654', '456789', '135246', '246135', '112358', '314159', '100200', '123789', '987123',
 ])
 
-/** True for PINs that are too easy to guess: one digit, runs of 4+, `abababab`, `abcdabcd`, dates and the deny list. */
+/** True for PINs that are too easy to guess: one digit, `ababab`, `abcabc`, dates and the deny list, runs of 4+. */
 export function isTrivialPin(pin: string): boolean {
-  if (!/^\d{8}$/.test(pin)) return true
-  if (/^(\d)\1{7}$/.test(pin)) return true
-  if (/^(\d\d)\1{3}$/.test(pin)) return true
-  if (/^(\d{4})\1$/.test(pin)) return true
+  if (!/^\d{6}$/.test(pin)) return true
+  if (/^(\d)\1{5}$/.test(pin)) return true
+  if (/^(\d\d)\1{2}$/.test(pin)) return true
+  if (/^(\d{3})\1$/.test(pin)) return true
   if (PIN_DENY_LIST.has(pin)) return true
   const d = [...pin].map(Number)
   // Ascending or descending runs of 4 or more consecutive digits anywhere (1234, 6789, 9876, 3210 ...).
@@ -55,21 +56,21 @@ export function isTrivialPin(pin: string): boolean {
     down = step === -1 ? down + 1 : 1
     if (up >= 4 || down >= 4) return true
   }
-  // Four or more of the same digit in a row (00001234, 12999995 ...).
+  // Four or more of the same digit in a row (000012, 129999 ...).
   if (/(\d)\1{3}/.test(pin)) return true
   return false
 }
 
-/** A random 8-digit PIN that is never trivial. `rand(max)` is an unbiased integer in [0, max): crypto.randomInt. */
+/** A random 6-digit PIN that is never trivial. `rand(max)` is an unbiased integer in [0, max): crypto.randomInt. */
 export function generatePin(rand: (max: number) => number = (max) => randomInt(max)): string {
   for (;;) {
-    const pin = String(rand(100_000_000)).padStart(PIN_LENGTH, '0')
+    const pin = String(rand(1_000_000)).padStart(PIN_LENGTH, '0')
     if (!isTrivialPin(pin)) return pin
   }
 }
 
-/** `1234 5678` for display. */
-export const formatPin = (pin: string): string => `${pin.slice(0, 4)} ${pin.slice(4)}`
+/** `123 456` for display. */
+export const formatPin = (pin: string): string => `${pin.slice(0, 3)} ${pin.slice(3)}`
 
 /** `pinIndex` document id: HMAC-SHA256(pin) under the pepper, hex. */
 export const pinKey = (pin: string, pepper: string): string => createHmac('sha256', assertPepper(pepper)).update(`pin:${pin}`, 'utf8').digest('hex')

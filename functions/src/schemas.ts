@@ -89,6 +89,12 @@ export const reissuePinSchema = z.object({
 
 export const revealPinSchema = reissuePinSchema
 
+/** Each uid costs an Auth update, a transaction and a token revocation, so a call carries at most 50 (the client sends 25). */
+export const MAX_BULK_REISSUE = 50
+export const reissuePinsSchema = z.object({
+  uids: z.array(z.string().min(1).max(128)).min(1).max(MAX_BULK_REISSUE),
+})
+
 /** Unauthenticated (Module 12). The PIN is normalised (spaces stripped) and checked in `pinLogin.ts`. */
 export const loginWithPinSchema = z.object({
   pin: z.string().max(32),

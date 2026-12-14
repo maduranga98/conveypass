@@ -53,25 +53,25 @@ afterEach(() => {
 })
 
 describe('PIN screen', () => {
-  it('shows the logo, "Enter your PIN", eight boxes in two groups of four and a keypad with 0-9 and delete', () => {
+  it('shows the logo, "Enter your PIN", six boxes in two groups of three and a keypad with 0-9 and delete', () => {
     renderAt()
     expect(screen.getByRole('heading', { name: 'Enter your PIN' })).toBeInTheDocument()
-    expect(boxes()).toHaveLength(8)
-    expect(boxes()[4]?.className).toContain('ml-2')
-    expect(boxes()[3]?.className).not.toContain('ml-2')
+    expect(boxes()).toHaveLength(6)
+    expect(boxes()[3]?.className).toContain('ml-2')
+    expect(boxes()[2]?.className).not.toContain('ml-2')
     for (const d of '0123456789') expect(keypad().getByRole('button', { name: d })).toBeInTheDocument()
     expect(keypad().getByRole('button', { name: 'Delete' })).toBeInTheDocument()
     expect(screen.queryByText(/email/i, { selector: 'h1, label' })).toBeNull()
   })
 
-  it('sends automatically on the 8th digit, with a spinner and a disabled keypad', async () => {
+  it('sends automatically on the 6th digit, with a spinner and a disabled keypad', async () => {
     let finish: (v: { token: string }) => void = () => undefined
     loginWithPin.mockImplementation(() => new Promise((r) => (finish = r)))
     renderAt()
-    tap('4829173')
+    tap('48291')
     expect(loginWithPin).not.toHaveBeenCalled()
-    tap('6')
-    expect(loginWithPin).toHaveBeenCalledWith({ pin: '48291736', deviceId: '0b6f5a64-3c1e-4c1a-9f57-0c1d2e3f4a5b' })
+    tap('7')
+    expect(loginWithPin).toHaveBeenCalledWith({ pin: '482917', deviceId: '0b6f5a64-3c1e-4c1a-9f57-0c1d2e3f4a5b' })
     expect(screen.getByRole('status')).toHaveTextContent('Checking…')
     expect(keypad().getByRole('button', { name: '1' })).toBeDisabled()
     await act(async () => finish({ token: 'custom-token' }))
@@ -87,8 +87,8 @@ describe('PIN screen', () => {
 
   it('accepts a paste with spaces (and a real keyboard)', async () => {
     renderAt()
-    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: ' 4829 1736 ' } })
-    await waitFor(() => expect(loginWithPin).toHaveBeenCalledWith({ pin: '48291736', deviceId: expect.any(String) }))
+    fireEvent.change(screen.getByLabelText('PIN'), { target: { value: ' 482 917 ' } })
+    await waitFor(() => expect(loginWithPin).toHaveBeenCalledWith({ pin: '482917', deviceId: expect.any(String) }))
   })
 
   it('masks digits as dots; the eye button reveals them', () => {
@@ -104,7 +104,7 @@ describe('PIN screen', () => {
   it('a wrong PIN clears the boxes, shakes, and shows the one generic message', async () => {
     loginWithPin.mockRejectedValue(refusal({ reason: 'pin-invalid' }))
     renderAt()
-    tap('13572468')
+    tap('135724')
     expect(await screen.findByText("That PIN didn't work. Check it or ask your supervisor.")).toBeInTheDocument()
     expect(shown()).toBe('')
     expect(screen.getByTestId('pin-boxes').className).toContain('animate-shake')
@@ -115,7 +115,7 @@ describe('PIN screen', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     loginWithPin.mockRejectedValue(refusal({ reason: 'pin-invalid', retryAfterSeconds: 120 }))
     renderAt()
-    tap('13572468')
+    tap('135724')
     expect(await screen.findByText('Too many tries. Please wait 2 minutes, or ask your supervisor.')).toBeInTheDocument()
     expect(screen.getByText('Try again in 2:00')).toBeInTheDocument()
     expect(keypad().getByRole('button', { name: '5' })).toBeDisabled()
@@ -134,7 +134,7 @@ describe('PIN screen', () => {
   it('offline: says there is no internet instead of an error, and sends nothing', async () => {
     online = false
     renderAt()
-    tap('48291736')
+    tap('482917')
     expect(await screen.findByText('No internet. Please connect and try again.')).toBeInTheDocument()
     expect(loginWithPin).not.toHaveBeenCalled()
   })
@@ -142,7 +142,7 @@ describe('PIN screen', () => {
   it('a network failure during the call is the same "no internet" message', async () => {
     loginWithPin.mockRejectedValue(new FirebaseError('functions/unavailable', 'x'))
     renderAt()
-    tap('48291736')
+    tap('482917')
     expect(await screen.findByText('No internet. Please connect and try again.')).toBeInTheDocument()
   })
 

@@ -370,7 +370,7 @@ describe('dayBoundsMs', () => {
 describe('the Yard Supervisor account', () => {
   it('is created by the admin with a PIN, no email, no password and no contractor', async () => {
     const { uid, pin } = await createUser(w.deps, admin(), { role: 'yard', name: 'Yara Yard', phone: '0771234567' })
-    expect(pin).toMatch(/^\d{8}$/)
+    expect(pin).toMatch(/^\d{6}$/)
     expect(w.users.get(uid)).toMatchObject({ role: 'yard', contractorId: null, email: null, loginType: 'pin', mustChangePassword: false })
     expect(w.claims.get(uid)).toEqual({ role: 'yard', tenantId: 'T1' })
     expect(w.pins.get(pinKey(pin as string, TEST_PEPPER))).toEqual({ uid, tenantId: 'T1', role: 'yard' })
@@ -388,7 +388,7 @@ describe('the Yard Supervisor account', () => {
   it('gets a new PIN, never a password reset', async () => {
     const { uid } = await createUser(w.deps, admin(), { role: 'yard', name: 'Yara Yard' })
     const next = await reissuePin(w.deps, admin(), { uid })
-    expect(next.pin).toMatch(/^\d{8}$/)
+    expect(next.pin).toMatch(/^\d{6}$/)
     await rejects(resetCredential(w.deps, admin(), { uid, newPassword: 'Sup3rSecret!pw' }), 'failed-precondition', 'pin-user')
   })
 

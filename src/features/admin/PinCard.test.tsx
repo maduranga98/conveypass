@@ -31,18 +31,18 @@ beforeEach(() => {
 })
 
 const wrap = (ui: React.ReactElement) => <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
-const ISSUED = { pin: '48291736', name: 'Dan Driver', role: 'driver' as const, company: 'Haul Co' }
+const ISSUED = { pin: '482917', name: 'Dan Driver', role: 'driver' as const, company: 'Haul Co' }
 
 describe('PIN card', () => {
-  it('shows 1234 5678, name, role and company, with Copy, WhatsApp and Print', () => {
+  it('shows 123 456, name, role and company, with Copy, WhatsApp and Print', () => {
     render(<PinCardModal issued={ISSUED} onDone={vi.fn()} />)
-    expect(screen.getByTestId('pin-value')).toHaveTextContent('4829 1736')
+    expect(screen.getByTestId('pin-value')).toHaveTextContent('482 917')
     for (const text of ['Dan Driver', 'Driver', 'Haul Co']) expect(screen.getAllByText(text).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Print card' })).toBeInTheDocument()
     const wa = screen.getByRole('link', { name: 'Share by WhatsApp' })
     expect(wa.getAttribute('href')).toBe(
-      `https://wa.me/?text=${encodeURIComponent('Hello Dan Driver, your ConvoyPass PIN is 4829 1736. Open https://app.convoypass.test and type it in. Keep it private.')}`,
+      `https://wa.me/?text=${encodeURIComponent('Hello Dan Driver, your ConvoyPass PIN is 482 917. Open https://app.convoypass.test and type it in. Keep it private.')}`,
     )
   })
 
@@ -65,12 +65,12 @@ describe('PIN card', () => {
     const print = screen.getByTestId('pin-print')
     expect(print).toHaveTextContent('Haul Co')
     expect(print).toHaveTextContent('Dan Driver')
-    expect(print).toHaveTextContent('4829 1736')
+    expect(print).toHaveTextContent('482 917')
     expect(print).toHaveTextContent('https://app.convoypass.test')
     const qr = within(print).getByTestId('pin-print-qr')
     expect(qr.getAttribute('data-value')).toBe('https://app.convoypass.test')
-    expect(qr.outerHTML).not.toContain('48291736')
-    expect(qr.outerHTML).not.toContain('4829 1736')
+    expect(qr.outerHTML).not.toContain('482917')
+    expect(qr.outerHTML).not.toContain('482 917')
   })
 
   it('copies the message with the PIN', async () => {
@@ -78,7 +78,7 @@ describe('PIN card', () => {
     Object.assign(navigator, { clipboard: { writeText } })
     render(<PinCardModal issued={ISSUED} onDone={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('4829 1736')))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('482 917')))
   })
 })
 
@@ -93,13 +93,13 @@ describe('Create user: driver and security get a PIN card', () => {
   })
 
   it('shows the PIN once; after confirming it is gone from the page', async () => {
-    createUser.mockResolvedValue({ uid: 'u9', pin: '48291736' })
+    createUser.mockResolvedValue({ uid: 'u9', pin: '482917' })
     const onClose = vi.fn()
     render(wrap(<CreateUserDrawer open onClose={onClose} />))
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'security' } })
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Sam Guard' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create user' }))
-    expect(await screen.findByTestId('pin-value')).toHaveTextContent('4829 1736')
+    expect(await screen.findByTestId('pin-value')).toHaveTextContent('482 917')
     expect(createUser).toHaveBeenCalledWith({ role: 'security', name: 'Sam Guard' })
     expect(screen.getAllByText('Acme Cement').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: "I've given it to them" }))
@@ -108,7 +108,7 @@ describe('Create user: driver and security get a PIN card', () => {
   })
 
   it('is cleared from memory when the session ends', async () => {
-    createUser.mockResolvedValue({ uid: 'u9', pin: '48291736' })
+    createUser.mockResolvedValue({ uid: 'u9', pin: '482917' })
     render(wrap(<CreateUserDrawer open onClose={vi.fn()} />))
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'security' } })
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Sam Guard' } })
@@ -126,7 +126,7 @@ describe('Users page: Reissue PIN', () => {
 
   it('drivers and security get "Reissue PIN" with a confirmation, then the new PIN card; staff keep Reset password', async () => {
     users.data = [row('drv', 'driver'), row('sec', 'security'), row('off', 'officer')]
-    reissuePin.mockResolvedValue({ pin: '59302847' })
+    reissuePin.mockResolvedValue({ pin: '593028' })
     render(wrap(<UsersPage />))
     // The table renders a desktop and a mobile layout: each action appears in both.
     expect(screen.getAllByRole('button', { name: 'Reissue PIN: drv name' }).length).toBeGreaterThan(0)
@@ -135,7 +135,7 @@ describe('Users page: Reissue PIN', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Reissue PIN: sec name' })[0] as HTMLElement)
     expect(screen.getByText('sec name gets a new PIN. This signs them out on every phone.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Reissue PIN' }))
-    expect(await screen.findByTestId('pin-value')).toHaveTextContent('5930 2847')
+    expect(await screen.findByTestId('pin-value')).toHaveTextContent('593 028')
     expect(reissuePin).toHaveBeenCalledWith({ uid: 'sec' })
   })
 

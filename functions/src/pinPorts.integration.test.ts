@@ -24,7 +24,7 @@ describe.skipIf(!emulator)('PIN ports (emulator)', () => {
   })
 
   it('concurrent creations with one PIN: exactly one user gets it, the others see PinTakenError', async () => {
-    const key = pinKey('48291736', TEST_PEPPER)
+    const key = pinKey('482917', TEST_PEPPER)
     const results = await Promise.allSettled(
       Array.from({ length: 6 }, (_, i) =>
         dataPort().createUserWithAudit(`u${i}`, userDoc({ loginType: 'pin' }), 'admin', audit, undefined, { key, entry: { uid: `u${i}`, tenantId: 'T1', role: 'driver' }, sealed: 'sealed' }),
@@ -39,14 +39,14 @@ describe.skipIf(!emulator)('PIN ports (emulator)', () => {
   })
 
   it('reissuePinTx: old pinIndex gone, new one created, knownDevices cleared, taken key refused', async () => {
-    const oldKey = pinKey('48291736', TEST_PEPPER)
-    const newKey = pinKey('59302847', TEST_PEPPER)
+    const oldKey = pinKey('482917', TEST_PEPPER)
+    const newKey = pinKey('593028', TEST_PEPPER)
     await dataPort().createUserWithAudit('u1', userDoc({ loginType: 'pin' }), 'admin', audit, undefined, { key: oldKey, entry: { uid: 'u1', tenantId: 'T1', role: 'driver' }, sealed: 'sealed-old' })
     await db.doc('users/u1').update({ knownDevices: { abc: { firstSeenAt: Timestamp.now(), lastSeenAt: Timestamp.now() } } })
-    await db.doc(`pinIndex/${pinKey('70413958', TEST_PEPPER)}`).create({ uid: 'other', tenantId: 'T2', role: 'security' })
+    await db.doc(`pinIndex/${pinKey('704139', TEST_PEPPER)}`).create({ uid: 'other', tenantId: 'T2', role: 'security' })
 
     await expect(
-      dataPort().reissuePinTx({ uid: 'u1', key: pinKey('70413958', TEST_PEPPER), entry: { uid: 'u1', tenantId: 'T1', role: 'driver' }, sealed: 'x', pinVersion: 2, patch: {}, audit }),
+      dataPort().reissuePinTx({ uid: 'u1', key: pinKey('704139', TEST_PEPPER), entry: { uid: 'u1', tenantId: 'T1', role: 'driver' }, sealed: 'x', pinVersion: 2, patch: {}, audit }),
     ).rejects.toBeInstanceOf(PinTakenError)
     expect((await db.doc(`pinIndex/${oldKey}`).get()).exists).toBe(true)
 
