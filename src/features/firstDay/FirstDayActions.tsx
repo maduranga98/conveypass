@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { NotificationBanner } from '@/components/ui/NotificationBanner'
-import { cancelInspection, extendCorrectionDeadline, markItemsCorrected, verifyCorrections } from '@/lib/api'
+import { cancelInspection, deleteInspectionDraft, extendCorrectionDeadline, reactivateVehicle, markItemsCorrected, verifyCorrections } from '@/lib/api'
 import { apiErrorMessage } from '@/lib/errors'
 import { cn } from '@/lib/cn'
 import { strings } from '@/lib/strings'
@@ -247,6 +247,77 @@ export function CancelDialog({ open, onClose, row }: Omit<Base, 'items'>) {
         <p className="text-sm text-slate-600">{t.cancelBody}</p>
         {error && <NotificationBanner tone="error">{error}</NotificationBanner>}
         <Textarea label={t.reason} rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </div>
+    </Modal>
+  )
+}
+
+/** Admin or Safety Officer: lift the suspension an uncorrected inspection caused. A note says what was checked. */
+export function ReactivateDialog({ open, onClose, row }: Omit<Base, 'items'>) {
+  const { busy, error, run } = useRun(onClose)
+  const [note, setNote] = useState('')
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t.reactivateTitle}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {common.cancel}
+          </Button>
+          <Button loading={busy} disabled={note.trim().length < 3} onClick={() => void run(() => reactivateVehicle({ inspectionId: row.id, note: note.trim() }))}>
+            {t.reactivate}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600">{t.reactivateBody}</p>
+        {error && <NotificationBanner tone="error">{error}</NotificationBanner>}
+        <Textarea label={t.reactivateNote} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+      </div>
+    </Modal>
+  )
+}
+
+/** Deletes a draft for good (never a submitted inspection). `onDeleted` runs after the server confirmed. */
+export function DeleteDraftDialog({ open, onClose, inspectionId, onDeleted }: { open: boolean; onClose: () => void; inspectionId: string; onDeleted?: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const remove = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteInspectionDraft({ inspectionId })
+      toast.success(t.deleted)
+      onClose()
+      onDeleted?.()
+    } catch (e) {
+      setError(apiErrorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t.deleteDraftTitle}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t.keep}
+          </Button>
+          <Button variant="danger" loading={busy} onClick={() => void remove()}>
+            {t.deleteDraft}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600">{t.deleteDraftBody}</p>
+        {error && <NotificationBanner tone="error">{error}</NotificationBanner>}
       </div>
     </Modal>
   )

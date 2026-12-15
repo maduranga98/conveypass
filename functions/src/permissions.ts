@@ -73,6 +73,9 @@ export const PERMISSIONS = {
   'firstDay.verify': ['safety'],
   'firstDay.extend': ['admin', 'supervisor'],
   'firstDay.cancel': ['admin', 'supervisor'],
+  // Delete a draft that was never submitted; lift the suspension an uncorrected inspection caused (after the fixes are seen on site).
+  'firstDay.delete': ['admin', 'safety', 'supervisor'],
+  'firstDay.reactivate': ['admin', 'safety'],
   'firstDay.template.view': ['admin', 'safety', 'supervisor'],
   'firstDay.template.manage': ['admin'],
   // Monthly gate pass (the last gate of the eligibility chain, after documents, penalties and the inspection). The Company Admin

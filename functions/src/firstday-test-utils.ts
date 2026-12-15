@@ -65,6 +65,14 @@ export function makeFirstDayWorld(w: World): FirstDayWorld {
       if (wr.audit) w.audits.push(wr.audit)
       return out
     },
+    deleteDraft: async ({ id, tenantId, plan }) => {
+      const cur = w.firstDayInspections.get(id)
+      if (!cur || cur.tenantId !== tenantId) return false
+      w.audits.push(plan({ ...structuredClone(cur), id }))
+      w.firstDayInspections.delete(id)
+      fw.events = fw.events.filter((e) => e.inspectionId !== id)
+      return true
+    },
     listOpenDue: async (tenantId, at, limit) =>
       [...w.firstDayInspections]
         .filter(([, r]) => r.tenantId === tenantId && r.status === 'failed_open' && r.correctionDeadline !== null && r.correctionDeadline <= at)

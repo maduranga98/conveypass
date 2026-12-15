@@ -138,6 +138,8 @@ export const markItemsCorrected = callable('markItemsCorrected', (d, c, data) =>
 export const verifyCorrections = callable('verifyCorrections', (d, c, data) => firstDay.verifyCorrections(d, firstDayPort(), c, data))
 export const extendCorrectionDeadline = callable('extendCorrectionDeadline', (d, c, data) => firstDay.extendCorrectionDeadline(d, firstDayPort(), c, data))
 export const cancelInspection = callable('cancelInspection', (d, c, data) => firstDay.cancelInspection(d, firstDayPort(), c, data))
+export const reactivateVehicle = callable('reactivateVehicle', (d, c, data) => firstDay.reactivateVehicle(d, firstDayPort(), c, data))
+export const deleteInspectionDraft = callable('deleteInspectionDraft', (d, c, data) => firstDay.deleteInspectionDraft(d, firstDayPort(), c, data))
 export { onFirstDayInspectionWritten, enforceFirstDayDeadlinesScheduled as enforceInspectionDeadlines } from './firstDayTriggers.js'
 
 // Visit lifecycle (check-in, unloading check, check-out). Clients only read `visits`. Check-in resolves the driver by PIN,

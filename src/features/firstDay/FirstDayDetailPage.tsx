@@ -15,7 +15,7 @@ import { isFinalStatus, isOpenStatus } from '@/lib/firstDayLogic'
 import { can } from '@/lib/permissions'
 import { strings } from '@/lib/strings'
 import type { FirstDayCorrection, TemplateItem } from '@/types/firstDay'
-import { CancelDialog, ExtendDialog, MarkCorrectedDialog, VerifyDialog } from './FirstDayActions'
+import { CancelDialog, ExtendDialog, MarkCorrectedDialog, ReactivateDialog, VerifyDialog } from './FirstDayActions'
 import { FirstDayStatusBadge } from './FirstDayStatusBadge'
 import { basePath, countdown, formatWhen, type FirstDayViewer } from './model'
 import { useFirstDay, useFirstDayEvents, useFirstDayTemplate } from './queries'
@@ -30,7 +30,7 @@ const chipTone: Record<FirstDayCorrection['status'], string> = {
   failed_again: 'bg-danger-strong text-on-solid',
 }
 
-type Dialog = 'mark' | 'verify' | 'extend' | 'cancel' | null
+type Dialog = 'mark' | 'verify' | 'extend' | 'cancel' | 'reactivate' | null
 
 /** One inspection: header, documents, failed items with their correction state, the timeline and the actions the role may take. */
 export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer }) {
@@ -90,12 +90,19 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
         <NotificationBanner
           tone="error"
           action={
-            can(role, 'firstDay.create') ? (
-              <Link to={`${base}/new`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-surface px-3 text-sm font-medium text-ink hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-focus">
-                <Plus aria-hidden className="size-4" />
-                {d.newInspection}
-              </Link>
-            ) : undefined
+            <div className="flex flex-wrap gap-2">
+              {can(role, 'firstDay.reactivate') && (
+                <Button variant="secondary" onClick={() => setDialog('reactivate')}>
+                  {t.actions.reactivate}
+                </Button>
+              )}
+              {can(role, 'firstDay.create') && (
+                <Link to={`${base}/new`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-surface px-3 text-sm font-medium text-ink hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-focus">
+                  <Plus aria-hidden className="size-4" />
+                  {d.newInspection}
+                </Link>
+              )}
+            </div>
           }
         >
           {d.vehicleSuspended}
@@ -264,6 +271,7 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
       <VerifyDialog open={dialog === 'verify'} onClose={() => setDialog(null)} row={r} items={items} />
       <ExtendDialog open={dialog === 'extend'} onClose={() => setDialog(null)} row={r} maxHours={template.data?.settings.maxCorrectionHours ?? 336} />
       <CancelDialog open={dialog === 'cancel'} onClose={() => setDialog(null)} row={r} />
+      <ReactivateDialog open={dialog === 'reactivate'} onClose={() => setDialog(null)} row={r} />
     </div>
   )
 }

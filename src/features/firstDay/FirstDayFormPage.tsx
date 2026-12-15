@@ -19,6 +19,7 @@ import { correctionHoursFor, CORRECTION_PRESET_HOURS, expiredDocuments, type Ans
 import { newFirstDayId } from '@/lib/ids'
 import { strings } from '@/lib/strings'
 import type { FirstDayAnswer, FirstDayFormPayload, TemplateItem } from '@/types/firstDay'
+import { DeleteDraftDialog } from './FirstDayActions'
 import { PhotoStrip } from './PhotoStrip'
 import { SignaturePad } from './SignaturePad'
 import { uploadSignature } from './evidence'
@@ -191,6 +192,7 @@ export default function FirstDayFormPage({ viewer }: { viewer: FirstDayViewer })
   const [sigBlobs, setSigBlobs] = useState<{ inspector: Blob | null; contractor: Blob | null }>({ inspector: null, contractor: null })
   const hydrated = useRef(false)
   const dirty = useRef(false)
+  const [deleting, setDeleting] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const submitted = useRef(false)
 
@@ -360,7 +362,14 @@ export default function FirstDayFormPage({ viewer }: { viewer: FirstDayViewer })
             )}
           </p>
         </div>
-        <p className="text-sm text-slate-600">{t.step(step + 1, stepCount)}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-slate-600">{t.step(step + 1, stepCount)}</p>
+          {draftId && draft.data && (
+            <Button variant="secondary" onClick={() => setDeleting(true)}>
+              {strings.firstDay.actions.deleteDraft}
+            </Button>
+          )}
+        </div>
         <div className="flex items-center gap-3">
           <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={t.progress(done, total)} className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
             <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
@@ -370,6 +379,20 @@ export default function FirstDayFormPage({ viewer }: { viewer: FirstDayViewer })
       </div>
 
       {error && <NotificationBanner tone="error">{error}</NotificationBanner>}
+
+      {draftId && (
+        <DeleteDraftDialog
+          open={deleting}
+          onClose={() => setDeleting(false)}
+          inspectionId={draftId}
+          onDeleted={() => {
+            // Stop the autosave first, or it would recreate the draft.
+            submitted.current = true
+            if (timer.current) clearTimeout(timer.current)
+            navigate(base, { replace: true })
+          }}
+        />
+      )}
 
       {step === 0 && (
         <section aria-labelledby="fd-header" className="space-y-4">
