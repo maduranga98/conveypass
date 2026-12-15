@@ -67,16 +67,18 @@ export const PERMISSIONS = {
   // admin fill and submit it; the Safety Officer or a supervisor records corrections; ONLY the Safety Officer re-verifies them.
   // A supervisor or the admin extends the correction deadline or cancels. The admin edits the template. Officer, security and
   // drivers have no access (the gate consumes the combined `checkEligibility` output).
-  'firstDay.view': ['admin', 'safety', 'supervisor'],
+  'firstDay.view': ['admin', 'officer', 'safety', 'supervisor'],
   'firstDay.create': ['admin', 'safety', 'supervisor'],
-  'firstDay.correct': ['admin', 'safety', 'supervisor'],
-  'firstDay.verify': ['admin', 'safety'],
+  // The contractor's supervisor only reads (why the vehicle is held). The inspectors (admin, officer, Safety Officer) check the
+  // vehicle in person and confirm each item directly; the UI has no "mark corrected" step (the callable stays for admin and Safety Officer).
+  'firstDay.correct': ['admin', 'safety'],
+  'firstDay.verify': ['admin', 'officer', 'safety'],
   'firstDay.extend': ['admin', 'supervisor'],
   'firstDay.cancel': ['admin', 'supervisor'],
   // Delete a draft that was never submitted; lift the suspension an uncorrected inspection caused (after the fixes are seen on site).
   'firstDay.delete': ['admin', 'safety', 'supervisor'],
   'firstDay.reactivate': ['admin', 'safety'],
-  'firstDay.template.view': ['admin', 'safety', 'supervisor'],
+  'firstDay.template.view': ['admin', 'officer', 'safety', 'supervisor'],
   'firstDay.template.manage': ['admin'],
   // Monthly gate pass (the last gate of the eligibility chain, after documents, penalties and the inspection). The Company Admin
   // issues, blocks and reactivates passes, reviews the month-end qualification list and owns the auto-issue setting. The

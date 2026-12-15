@@ -612,7 +612,8 @@ export function planVerify(id: string, input: { results: { itemId: string; verif
   const by = { uid: caller.uid, name: env.actorName }
   for (const res of input.results) {
     const c = corrections[res.itemId]
-    if (!r.failedItemIds.includes(res.itemId) || c?.status !== 'fixed_claimed') throw fail('failed-precondition', 'inspection-wrong-status', 'That item was not marked as corrected')
+    // The inspector checks the vehicle in person: an item needs no "corrected" claim first.
+    if (!r.failedItemIds.includes(res.itemId) || !c || !(c.status === 'fixed_claimed' || openLike(c))) throw fail('failed-precondition', 'inspection-wrong-status', 'That item cannot be verified')
     if (!res.verified && res.note.trim().length < 3) throw fail('invalid-argument', 'notes-required', 'Say what is still wrong')
     corrections[res.itemId] = { ...c, status: res.verified ? 'verified' : 'failed_again', verifiedBy: by, verifiedAt: nowMs, ...(res.note.trim() ? { verifyNote: res.note.trim() } : {}) }
   }

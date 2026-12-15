@@ -163,7 +163,7 @@ service cloud.firestore {
     // Yard Supervisor have no access: the gate reads the combined `checkEligibility` output.
     match /firstDayInspections/{id} {
       allow read: if signedIn() && sameTenant(resource.data) && (
-        role() in ['admin', 'safety']
+        role() in ['admin', 'officer', 'safety']
         || (role() == 'supervisor' && contractorId() != null && resource.data.contractorId == contractorId())
       );
       allow write: if false;
@@ -172,7 +172,7 @@ service cloud.firestore {
     // The append-only event record of an inspection (who did what, when). Same readers as the inspection itself.
     match /firstDayInspectionEvents/{id} {
       allow read: if signedIn() && sameTenant(resource.data) && (
-        role() in ['admin', 'safety']
+        role() in ['admin', 'officer', 'safety']
         || (role() == 'supervisor' && contractorId() != null && resource.data.contractorId == contractorId())
       );
       allow write: if false;

@@ -15,7 +15,7 @@ import { isFinalStatus, isOpenStatus } from '@/lib/firstDayLogic'
 import { can } from '@/lib/permissions'
 import { strings } from '@/lib/strings'
 import type { FirstDayCorrection, TemplateItem } from '@/types/firstDay'
-import { CancelDialog, ExtendDialog, MarkCorrectedDialog, ReactivateDialog, VerifyDialog } from './FirstDayActions'
+import { CancelDialog, ExtendDialog, ReactivateDialog, VerifyDialog } from './FirstDayActions'
 import { FirstDayStatusBadge } from './FirstDayStatusBadge'
 import { basePath, countdown, formatWhen, type FirstDayViewer } from './model'
 import { useFirstDay, useFirstDayEvents, useFirstDayTemplate } from './queries'
@@ -30,7 +30,7 @@ const chipTone: Record<FirstDayCorrection['status'], string> = {
   failed_again: 'bg-danger-strong text-on-solid',
 }
 
-type Dialog = 'mark' | 'verify' | 'extend' | 'cancel' | 'reactivate' | null
+type Dialog = 'verify' | 'extend' | 'cancel' | 'reactivate' | null
 
 /** One inspection: header, documents, failed items with their correction state, the timeline and the actions the role may take. */
 export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer }) {
@@ -66,7 +66,7 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
 
   const left = countdown(r, now)
   const open = isOpenStatus(r.status)
-  const hasOpenItems = r.failedItemIds.some((i) => (r.corrections[i]?.status ?? 'open') === 'open')
+  const hasOpenItems = r.failedItemIds.some((i) => ['open', 'failed_again'].includes(r.corrections[i]?.status ?? 'open'))
   const hasClaimed = r.failedItemIds.some((i) => r.corrections[i]?.status === 'fixed_claimed')
   const role = claims.role
   const failedItems = items.filter((i) => r.failedItemIds.includes(i.id))
@@ -132,8 +132,7 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
             </div>
           )}
           <div className="flex flex-wrap gap-2 pt-1">
-            {can(role, 'firstDay.correct') && hasOpenItems && <Button onClick={() => setDialog('mark')}>{t.actions.markCorrected}</Button>}
-            {can(role, 'firstDay.verify') && hasClaimed && <Button onClick={() => setDialog('verify')}>{t.actions.verify}</Button>}
+            {can(role, 'firstDay.verify') && (hasOpenItems || hasClaimed) && <Button onClick={() => setDialog('verify')}>{t.actions.verify}</Button>}
             {can(role, 'firstDay.extend') && (
               <Button variant="secondary" onClick={() => setDialog('extend')}>
                 {t.actions.extend}
@@ -267,7 +266,6 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
         </div>
       )}
 
-      <MarkCorrectedDialog open={dialog === 'mark'} onClose={() => setDialog(null)} row={r} items={items} />
       <VerifyDialog open={dialog === 'verify'} onClose={() => setDialog(null)} row={r} items={items} />
       <ExtendDialog open={dialog === 'extend'} onClose={() => setDialog(null)} row={r} maxHours={template.data?.settings.maxCorrectionHours ?? 336} />
       <CancelDialog open={dialog === 'cancel'} onClose={() => setDialog(null)} row={r} />

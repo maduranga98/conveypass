@@ -109,7 +109,7 @@ service firebase.storage {
     // Officer or a supervisor of the tenant; it can never replace or delete a file (create only), and nobody else writes.
     // `submitInspection` re-checks that every referenced path sits in this inspection's folder. Read: the same three roles.
     match /tenants/{tid}/firstDay/{iid}/{file} {
-      allow read: if inTenant(tid) && role() in ['admin', 'safety', 'supervisor'];
+      allow read: if inTenant(tid) && role() in ['admin', 'officer', 'safety', 'supervisor'];
 
       allow create: if inTenant(tid)
         && resource == null

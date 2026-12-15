@@ -119,10 +119,10 @@ export function MarkCorrectedDialog({ open, onClose, row, items }: Base) {
   )
 }
 
-/** Safety Officer: check each claimed item on the vehicle. */
+/** Admin, Officer or Safety Officer: check each failed item on the vehicle and confirm it is fixed (or say what is still wrong). */
 export function VerifyDialog({ open, onClose, row, items }: Base) {
   const { busy, error, run } = useRun(onClose)
-  const claimed = items.filter((i) => row.corrections[i.id]?.status === 'fixed_claimed')
+  const claimed = items.filter((i) => row.failedItemIds.includes(i.id) && ['open', 'failed_again', 'fixed_claimed'].includes(row.corrections[i.id]?.status ?? 'open'))
   const [res, setRes] = useState<Record<string, { verified: boolean; note: string }>>({})
   const ok = claimed.length > 0 && claimed.every((i) => res[i.id] && (res[i.id]?.verified || (res[i.id]?.note.trim().length ?? 0) >= 3))
 

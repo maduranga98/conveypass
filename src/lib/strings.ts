@@ -1254,6 +1254,15 @@ export const strings = {
 
   // Module 4B: first-day heavy vehicle inspection. Item texts (Sinhala and English) come from the template itself.
   firstDay: {
+    hold: {
+      title: 'First-day inspection',
+      suspended: 'This vehicle is suspended because of its first-day inspection.',
+      correcting: (when: string) => `This vehicle is in a correction period. Fix these items by ${when} or it will be suspended.`,
+      docs: (names: string) => `Expired documents: ${names}.`,
+      failedItems: 'Items that failed',
+      who: 'An Officer, the Safety Officer or the admin inspects the vehicle and confirms when it is correct.',
+      open: 'Open inspection',
+    },
     vehicleBadge: { suspended: 'Suspended: inspection', issues: 'Inspection issues', recheck: 'Inspection re-check' },
     nav: 'First-day inspections',
     navShort: 'First-day',
@@ -1412,7 +1421,7 @@ export const strings = {
       fixNote: 'What was done?',
       verify: 'Verify corrections',
       verifyTitle: 'Verify corrections',
-      verifyHint: 'Check each item on the vehicle.',
+      verifyHint: 'Inspect the vehicle. Mark each item Fixed only when you have seen it corrected.',
       pass: 'Fixed',
       fail: 'Still wrong',
       stillWrongNote: 'What is still wrong?',

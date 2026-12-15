@@ -347,8 +347,8 @@ describe('first-day inspection photos and signatures (Module 4B)', () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await uploadBytes(ref(ctx.storage(), fd(A, 'fdi_seededaaaa', 'a.jpg')), jpeg(), JPEG)
     })
-    for (const db of [adminA(), safetyA(), supA1(), supA2()]) await assertSucceeds(getBytes(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
-    for (const db of [officerA(), securityA(), drvA1()]) await assertFails(getBytes(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
+    for (const db of [adminA(), officerA(), safetyA(), supA1(), supA2()]) await assertSucceeds(getBytes(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
+    for (const db of [securityA(), drvA1()]) await assertFails(getBytes(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
     for (const db of [adminA(), safetyA(), supA1()]) await assertFails(deleteObject(ref(db, fd(A, 'fdi_seededaaaa', 'a.jpg'))))
   })
 })
