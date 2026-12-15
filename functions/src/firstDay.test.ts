@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   cancelInspection,
+  deleteInspectionDraft,
+  reactivateVehicle,
   enforceFirstDayDeadlines,
   extendCorrectionDeadline,
   getFirstDayTemplate,
@@ -281,6 +283,37 @@ describe('corrections', () => {
       w.firstDayInspections.set(FD_ID, { ...(w.firstDayInspections.get(FD_ID) as never), correctionDeadline: NOW_MS - HOUR })
       await expect(verify([{ itemId: I(4), verified: true }, { itemId: I(9), verified: true }])).resolves.toEqual({ status: 'passed_after_correction' })
     })
+  })
+})
+
+describe('deleting a draft', () => {
+  it('removes a draft for good; a submitted inspection cannot be deleted', async () => {
+    await saveInspectionDraft(w.deps, fw.port, safe(), form())
+    await rejects(deleteInspectionDraft(w.deps, fw.port, caller('sec1', 'security'), { inspectionId: FD_ID }), 'permission-denied')
+    await expect(deleteInspectionDraft(w.deps, fw.port, safe(), { inspectionId: FD_ID })).resolves.toEqual({ ok: true })
+    expect(w.firstDayInspections.has(FD_ID)).toBe(false)
+    expect(w.audits.filter((a) => a.action === 'firstDay.deleteDraft')).toHaveLength(1)
+    await rejects(deleteInspectionDraft(w.deps, fw.port, safe(), { inspectionId: FD_ID }), 'not-found')
+    await submit()
+    await rejects(deleteInspectionDraft(w.deps, fw.port, safe(), { inspectionId: FD_ID }), 'failed-precondition', 'inspection-wrong-status')
+  })
+})
+
+describe('reactivating after an uncorrected suspension', () => {
+  beforeEach(async () => {
+    await submit(safe(), { answers: failAnswers(I(4)), correctionHours: 24 })
+    w.firstDayInspections.set(FD_ID, { ...(w.firstDayInspections.get(FD_ID) as never), correctionDeadline: NOW_MS - 1000 })
+    await enforceFirstDayDeadlines(fw.port, NOW_MS)
+  })
+
+  it('lifts only this inspection\'s suspension, with a note, for the admin or Safety Officer', async () => {
+    await rejects(reactivateVehicle(w.deps, fw.port, sup1(), { inspectionId: FD_ID, note: 'Fixed on site' }), 'permission-denied')
+    await rejects(reactivateVehicle(w.deps, fw.port, safe(), { inspectionId: FD_ID, note: 'x' }), 'invalid-argument')
+    await expect(reactivateVehicle(w.deps, fw.port, safe(), { inspectionId: FD_ID, note: 'Fixed on site' })).resolves.toEqual({ ok: true })
+    expect(w.vehicles.get(FD_VEHICLE)?.status).toBe('active')
+    expect(w.vehicles.get(FD_VEHICLE)?.inspectionSuspension).toBeUndefined()
+    expect(w.firstDayInspections.get(FD_ID)?.suspensionActive).toBe(false)
+    await rejects(reactivateVehicle(w.deps, fw.port, admin(), { inspectionId: FD_ID, note: 'Again' }), 'failed-precondition', 'inspection-wrong-status')
   })
 })
 

@@ -1,6 +1,7 @@
 // Firestore implementation of the first-day inspection port (Admin SDK). The decisions live in firstDay.ts; this file reads and
 // writes. Times are stored as plain milliseconds (like `vehicles.clearance`), so there is nothing to convert.
 import { FieldValue, getFirestore, type DocumentData } from 'firebase-admin/firestore'
+import { getStorage } from 'firebase-admin/storage'
 import type { FirstDayCtx, FirstDayPort, FirstDayRecord, FirstDayWrite } from './firstDay.js'
 import { firstDayTemplateId, type FirstDayTemplate } from './firstDayTemplate.js'
 import { newAuditDoc } from './ports.js'
@@ -80,6 +81,28 @@ export const firstDayPort = (): FirstDayPort => {
         if (w.audit) tx.create(newAuditDoc(db), { ...w.audit, createdAt: FieldValue.serverTimestamp() })
         return out
       }),
+    deleteDraft: async ({ id, tenantId, plan }) => {
+      const found = await db.runTransaction(async (tx) => {
+        const ref = col.doc(id)
+        const snap = await tx.get(ref)
+        if (!snap.exists || (snap.data() as FirstDayRecord).tenantId !== tenantId) return null
+        const r = record(snap.id, snap.data() as DocumentData)
+        const audit = plan(r)
+        tx.delete(ref)
+        tx.create(newAuditDoc(db), { ...audit, createdAt: FieldValue.serverTimestamp() })
+        return r
+      })
+      if (!found) return false
+      // Best effort: a leftover event or photo of a deleted draft is harmless and nothing reads it.
+      try {
+        const events = await db.collection('firstDayInspectionEvents').where('tenantId', '==', tenantId).where('inspectionId', '==', id).get()
+        await Promise.all(events.docs.map((d) => d.ref.delete()))
+        await getStorage().bucket().deleteFiles({ prefix: `tenants/${tenantId}/firstDay/${id}/` })
+      } catch {
+        // ignored on purpose
+      }
+      return true
+    },
     listOpenDue: async (tenantId, deadlineAtOrBefore, limit) => {
       const snap = await col
         .where('tenantId', '==', tenantId)

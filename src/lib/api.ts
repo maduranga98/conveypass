@@ -260,6 +260,8 @@ export const markItemsCorrected = call<{ inspectionId: string; items: { itemId: 
 export const verifyCorrections = call<{ inspectionId: string; results: { itemId: string; verified: boolean; note: string }[] }, { status: FirstDayStatus }>('verifyCorrections')
 export const extendCorrectionDeadline = call<{ inspectionId: string; hours: number; reason: string }, { correctionDeadline: number | null }>('extendCorrectionDeadline')
 export const cancelInspection = call<{ inspectionId: string; reason: string }, { status: FirstDayStatus }>('cancelInspection')
+export const reactivateVehicle = call<{ inspectionId: string; note: string }, { ok: true }>('reactivateVehicle')
+export const deleteInspectionDraft = call<{ inspectionId: string }, { ok: true }>('deleteInspectionDraft')
 
 // Visit lifecycle. Check-in carries the driver's PIN, so it is never retried by the app on its own; the visit id makes a
 // manual retry safe.

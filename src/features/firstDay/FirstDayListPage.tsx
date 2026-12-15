@@ -1,6 +1,7 @@
 import { ClipboardList, Plus, Settings } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { FilterSelect } from '@/components/ui/FilterSelect'
@@ -15,6 +16,7 @@ import { FIRST_DAY_STATUSES, type FirstDayStatus } from '@/lib/firstDayLogic'
 import { cn } from '@/lib/cn'
 import { strings } from '@/lib/strings'
 import { useSession } from '@/features/auth/useAuth'
+import { DeleteDraftDialog } from './FirstDayActions'
 import { FirstDayStatusBadge } from './FirstDayStatusBadge'
 import { basePath, countdown, filterRows, formatWhen, NO_FILTERS, sortRows, type FirstDayViewer, type RowFilters } from './model'
 import { useFirstDayList, useFirstDayTemplate } from './queries'
@@ -31,6 +33,7 @@ export default function FirstDayListPage({ viewer }: { viewer: FirstDayViewer })
   const template = useFirstDayTemplate()
   const tz = useTenantTimezone()
   const now = useNow()
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [filters, setFilters] = useState<RowFilters>(NO_FILTERS)
   const base = basePath(viewer)
 
@@ -104,8 +107,8 @@ export default function FirstDayListPage({ viewer }: { viewer: FirstDayViewer })
                   const left = countdown(r, now)
                   const href = r.status === 'draft' && can(claims.role, 'firstDay.create') ? `${base}/new?draft=${r.id}` : `${base}/${r.id}`
                   return (
-                    <li key={r.id}>
-                      <Link to={href} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
+                    <li key={r.id} className="flex items-center">
+                      <Link to={href} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
                         <span className="min-w-0 flex-1">
                           <span className="block font-mono text-base font-semibold tracking-wide text-ink">{r.plate}</span>
                           <span className="block text-xs text-slate-600">
@@ -116,6 +119,16 @@ export default function FirstDayListPage({ viewer }: { viewer: FirstDayViewer })
                         {left && <span className={cn('text-sm font-medium', left.overdue ? 'text-danger' : 'text-ink')}>{left.text}</span>}
                         <FirstDayStatusBadge status={r.status} />
                       </Link>
+                      {r.status === 'draft' && can(claims.role, 'firstDay.delete') && (
+                        <button
+                          type="button"
+                          aria-label={`${t.actions.deleteDraft}: ${r.plate}`}
+                          onClick={() => setDeleteId(r.id)}
+                          className="mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                        >
+                          <Trash2 aria-hidden className="size-4" />
+                        </button>
+                      )}
                     </li>
                   )
                 })}
@@ -125,6 +138,7 @@ export default function FirstDayListPage({ viewer }: { viewer: FirstDayViewer })
           )}
         </>
       )}
+      {deleteId && <DeleteDraftDialog open onClose={() => setDeleteId(null)} inspectionId={deleteId} />}
     </div>
   )
 }

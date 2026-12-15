@@ -28,6 +28,8 @@ import {
 import { defaultFirstDayTemplate, type FirstDayTemplate, type TemplateItemDef } from './firstDayTemplate.js'
 import {
   cancelInspectionSchema,
+  deleteDraftSchema,
+  reactivateVehicleSchema,
   draftSchema,
   extendDeadlineSchema,
   markCorrectedSchema,
@@ -165,6 +167,11 @@ export interface FirstDayPort {
   writeTx(p: { id: string; tenantId: string; vehicleId?: string; year: string; plan: (ctx: FirstDayCtx) => FirstDayOutcome | null }): Promise<FirstDayOutcome | null>
   /** Ids of this tenant's `failed_open` inspections whose deadline is at or before `deadlineAtOrBefore`, soonest first. */
   listOpenDue(tenantId: string, deadlineAtOrBefore: number, limit: number): Promise<string[]>
+  /**
+   * ONE transaction: reads the record, lets `plan` refuse (throws) or return the audit entry, then deletes the record and writes
+   * the audit entry. The record's events and its photo folder are removed afterwards. false = no such record.
+   */
+  deleteDraft(p: { id: string; tenantId: string; plan: (current: FirstDayRecord) => AuditEntry }): Promise<boolean>
 }
 
 // ---- Shared helpers ------------------------------------------------------------------------------
@@ -707,6 +714,57 @@ export async function cancelInspection(deps: Deps, port: FirstDayPort, caller: C
   const input = parse(cancelInspectionSchema, raw)
   const r = await runOn(deps, port, caller, input.inspectionId, 'firstDay.cancel', (ctx, env) => planCancel(input.inspectionId, input, ctx, env))
   return { status: r.status }
+}
+
+/**
+ * Lifts the suspension an uncorrected inspection caused, once the problems were fixed on site. Admin or Safety Officer, note
+ * required. Only the vehicle's own suspension marker for THIS inspection is lifted (an admin's manual suspension, or one from a
+ * newer inspection, stays). The vehicle's inspection pointer is cleared so the suspended result no longer holds the gate.
+ */
+export function planReactivate(id: string, input: { note: string }, ctx: FirstDayCtx, env: Pick<Env, 'caller' | 'actorName' | 'nowMs'>): FirstDayOutcome {
+  const { caller, nowMs } = env
+  const r = ownRecord(caller, ctx.current)
+  if (r.status !== 'suspended_uncorrected' || !r.suspensionActive) throw failWith('failed-precondition', 'inspection-wrong-status', 'This inspection is not holding a suspension', { status: r.status })
+  const v = ctx.vehicle
+  const lifts = v?.status === 'suspended' && v.inspectionSuspension?.inspectionId === id
+  const patch: VehicleFirstDayPatch | undefined = lifts
+    ? { status: 'active', inspectionSuspension: null, ...(v.firstDayInspection?.inspectionId === id ? { firstDayInspection: null } : {}) }
+    : undefined
+  const note = input.note.trim()
+  const record: FirstDayInspectionData = { ...r, suspensionActive: false, updatedAt: nowMs, updatedBy: caller.uid }
+  return {
+    kind: 'write',
+    write: {
+      record,
+      events: [{ type: 'reactivated', actorId: caller.uid, payload: { note, vehicleLifted: lifts } }],
+      audit: makeAudit(caller, 'firstDay.reactivate', id, { vehicleLifted: lifts }, 'inspection'),
+      ...(patch ? { vehicle: patch } : {}),
+    },
+  }
+}
+
+export async function reactivateVehicle(deps: Deps, port: FirstDayPort, caller: Caller, raw: unknown): Promise<{ ok: true }> {
+  const input = parse(reactivateVehicleSchema, raw)
+  await runOn(deps, port, caller, input.inspectionId, 'firstDay.reactivate', (ctx, env) => planReactivate(input.inspectionId, input, ctx, env))
+  return { ok: true }
+}
+
+/** Removes a draft for good (nothing was submitted, so nothing else refers to it). Anyone who may create inspections, own contractor only. */
+export async function deleteInspectionDraft(deps: Deps, port: FirstDayPort, caller: Caller, raw: unknown): Promise<{ ok: true }> {
+  const input = parse(deleteDraftSchema, raw)
+  requireCan(caller, 'firstDay.delete')
+  await envFor(deps, port, caller, undefined, undefined)
+  const found = await port.deleteDraft({
+    id: input.inspectionId,
+    tenantId: caller.tenantId,
+    plan: (r) => {
+      if (!inScope(caller, r)) throw missing()
+      if (r.status !== 'draft') throw failWith('failed-precondition', 'inspection-wrong-status', 'Only a draft can be deleted', { status: r.status })
+      return makeAudit(caller, 'firstDay.deleteDraft', input.inspectionId, { vehicleId: r.vehicleId }, 'inspection')
+    },
+  })
+  if (!found) throw missing()
+  return { ok: true }
 }
 
 // ---- Scheduled enforcement ----------------------------------------------------------------------

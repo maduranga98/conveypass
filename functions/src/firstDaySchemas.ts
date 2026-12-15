@@ -74,6 +74,8 @@ export const extendDeadlineSchema = z.object({
   reason: z.string().trim().min(3).max(FIRST_DAY_NOTE_MAX),
 })
 
+export const reactivateVehicleSchema = z.object({ inspectionId, note: z.string().trim().min(3).max(FIRST_DAY_NOTE_MAX) })
+export const deleteDraftSchema = z.object({ inspectionId })
 export const cancelInspectionSchema = z.object({ inspectionId, reason: z.string().trim().min(3).max(FIRST_DAY_NOTE_MAX) })
 
 const listEntry = z.string().trim().min(1).max(FIRST_DAY_LIST_ENTRY_MAX)
