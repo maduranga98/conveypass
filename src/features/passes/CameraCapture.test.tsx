@@ -17,7 +17,7 @@ describe('CameraCapture', () => {
     expect(input).not.toBeNull()
     expect(input?.getAttribute('accept')).toBe('image/*')
     expect(input?.getAttribute('capture')).toBe('environment')
-    expect(screen.getByRole('button', { name: /take or choose photo/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /take photo/i })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^capture$/i })).toBeNull()
   })
 

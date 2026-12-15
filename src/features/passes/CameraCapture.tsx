@@ -1,4 +1,4 @@
-import { Camera, ImageUp, X } from 'lucide-react'
+import { Camera, Image as ImageIcon, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
@@ -35,6 +35,7 @@ const stop = (stream: MediaStream | null) => stream?.getTracks().forEach((track)
 export function CameraCapture({ label, plateNo, onCapture, onClose }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const [mode, setMode] = useState<'starting' | 'live' | 'fallback'>(() => (hasCamera() ? 'starting' : 'fallback'))
   const [reason, setReason] = useState<'unsupported' | 'denied'>(() => (hasCamera() ? 'denied' : 'unsupported'))
@@ -141,19 +142,32 @@ export function CameraCapture({ label, plateNo, onCapture, onClose }: Props) {
     stream.current = null
     void finish(() => processFile(file, plateNo), 'file')
     if (fileInput.current) fileInput.current.value = ''
+    if (galleryInput.current) galleryInput.current.value = ''
   }
 
+  // Two inputs: `capture` opens the native camera app, the plain one opens the photo gallery.
   const fileField = (
-    <input
-      ref={fileInput}
-      type="file"
-      accept="image/*"
-      capture="environment"
-      className="sr-only"
-      tabIndex={-1}
-      aria-label={t.chooseFile}
-      onChange={(e) => pickFile(e.target.files?.[0])}
-    />
+    <>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={t.takePhoto}
+        onChange={(e) => pickFile(e.target.files?.[0])}
+      />
+      <input
+        ref={galleryInput}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={t.gallery}
+        onChange={(e) => pickFile(e.target.files?.[0])}
+      />
+    </>
   )
 
   return (
@@ -193,8 +207,11 @@ export function CameraCapture({ label, plateNo, onCapture, onClose }: Props) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-8 text-center">
             <Camera aria-hidden className="size-12 text-on-solid/60" />
             <p role="status" className="max-w-xs text-base">{reason === 'denied' ? t.denied : t.unsupported}</p>
-            <Button className="h-14 min-w-56 bg-surface px-6 text-base text-scrim hover:bg-slate-200" icon={<ImageUp aria-hidden className="size-5" />} loading={busy} onClick={() => fileInput.current?.click()}>
-              {t.chooseFile}
+            <Button className="h-14 min-w-56 bg-surface px-6 text-base text-scrim hover:bg-slate-200" icon={<Camera aria-hidden className="size-5" />} loading={busy} onClick={() => fileInput.current?.click()}>
+              {t.takePhoto}
+            </Button>
+            <Button className="h-14 min-w-56 bg-on-solid/10 px-6 text-base text-on-solid hover:bg-on-solid/20" icon={<ImageIcon aria-hidden className="size-5" />} disabled={busy} onClick={() => galleryInput.current?.click()}>
+              {t.gallery}
             </Button>
           </div>
         )}
@@ -216,11 +233,11 @@ export function CameraCapture({ label, plateNo, onCapture, onClose }: Props) {
         <div className="flex h-28 shrink-0 items-center justify-center gap-8 pb-[env(safe-area-inset-bottom)]">
           <button
             type="button"
-            onClick={() => fileInput.current?.click()}
-            aria-label={t.chooseFile}
+            onClick={() => galleryInput.current?.click()}
+            aria-label={t.gallery}
             className="grid size-12 place-items-center rounded-full bg-on-solid/10 hover:bg-on-solid/20 focus-visible:outline-2 focus-visible:outline-on-solid"
           >
-            <ImageUp aria-hidden className="size-6" />
+            <ImageIcon aria-hidden className="size-6" />
           </button>
           <button
             type="button"
