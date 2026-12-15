@@ -67,15 +67,15 @@ export const PERMISSIONS = {
   // A supervisor or the admin extends the correction deadline or cancels. The admin edits the template. Officer, security and
   // drivers have no access (the gate consumes the combined `checkEligibility` output).
   'firstDay.view': ['admin', 'officer', 'safety', 'supervisor'],
-  'firstDay.create': ['admin', 'safety', 'supervisor'],
+  'firstDay.create': ['admin', 'safety'],
   // The contractor's supervisor only reads (why the vehicle is held). The inspectors (admin, officer, Safety Officer) check the
   // vehicle in person and confirm each item directly; the UI has no "mark corrected" step (the callable stays for admin and Safety Officer).
   'firstDay.correct': ['admin', 'safety'],
   'firstDay.verify': ['admin', 'officer', 'safety'],
-  'firstDay.extend': ['admin', 'supervisor'],
-  'firstDay.cancel': ['admin', 'supervisor'],
+  'firstDay.extend': ['admin'],
+  'firstDay.cancel': ['admin'],
   // Delete a draft that was never submitted; lift the suspension an uncorrected inspection caused (after the fixes are seen on site).
-  'firstDay.delete': ['admin', 'safety', 'supervisor'],
+  'firstDay.delete': ['admin', 'safety'],
   'firstDay.reactivate': ['admin', 'safety'],
   'firstDay.template.view': ['admin', 'officer', 'safety', 'supervisor'],
   'firstDay.template.manage': ['admin'],
