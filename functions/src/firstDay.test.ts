@@ -143,7 +143,7 @@ describe('submitInspection', () => {
     expect(again).toEqual(first)
     expect(fw.counters.get('T1_2023')).toBe(1)
     expect(w.audits.filter((a) => a.action === 'firstDay.submit')).toHaveLength(1)
-    await rejects(submit(caller('sup1', 'supervisor', 'C1')), 'already-exists', 'request-conflict')
+    await rejects(submit(admin()), 'already-exists', 'request-conflict')
   })
 
   it('expired documents fail at once with no grace period and suspend the vehicle', async () => {
@@ -185,13 +185,13 @@ describe('submitInspection', () => {
     await rejects(submit(safe(), { inspectionId: FD_ID2 }), 'failed-precondition', 'inspection-open')
   })
 
-  it('who may create: safety, admin, supervisor of the contractor; nobody else', async () => {
+  it('who may create: safety and admin only (a supervisor only reads); nobody else', async () => {
     await expect(submit(admin(), { inspectionId: FD_ID2 })).resolves.toMatchObject({ status: 'passed' })
     w.vehicles.set('veh_bbbbbbbbbb', { ...(w.vehicles.get(FD_VEHICLE) as never), plateNo: 'B', plateKey: 'B' })
     await rejects(submit(officer(), { vehicleId: 'veh_bbbbbbbbbb' }), 'permission-denied')
     await rejects(submit(drv1(), { vehicleId: 'veh_bbbbbbbbbb' }), 'permission-denied')
-    await rejects(submit(sup2(), { vehicleId: 'veh_bbbbbbbbbb' }), 'not-found', 'vehicle-not-found')
-    await expect(submit(sup1(), { vehicleId: 'veh_bbbbbbbbbb', inspectionId: 'fdi_cccccccccc' })).resolves.toMatchObject({ status: 'passed' })
+    await rejects(submit(sup2(), { vehicleId: 'veh_bbbbbbbbbb' }), 'permission-denied')
+    await rejects(submit(sup1(), { vehicleId: 'veh_bbbbbbbbbb', inspectionId: 'fdi_cccccccccc' }), 'permission-denied')
     await rejects(submit(caller('safe1', 'safety', null, { tenantId: 'T2' }), { inspectionId: 'fdi_dddddddddd' }), 'permission-denied')
   })
 
@@ -339,7 +339,7 @@ describe('deadline', () => {
   })
   it('an extended deadline is not suspended', async () => {
     past(NOW_MS - 1000)
-    await extendCorrectionDeadline(w.deps, fw.port, sup1(), { inspectionId: FD_ID, hours: 24, reason: 'Parts delayed' })
+    await extendCorrectionDeadline(w.deps, fw.port, admin(), { inspectionId: FD_ID, hours: 24, reason: 'Parts delayed' })
     expect(await enforceFirstDayDeadlines(fw.port, NOW_MS)).toMatchObject({ suspended: 0 })
     expect(w.vehicles.get(FD_VEHICLE)?.status).toBe('active')
   })
@@ -370,15 +370,15 @@ describe('deadline', () => {
   })
 
   describe('extension', () => {
-    const extend = (hours: number, c = sup1()) => extendCorrectionDeadline(w.deps, fw.port, c, { inspectionId: FD_ID, hours, reason: 'Parts delayed' })
+    const extend = (hours: number, c = admin()) => extendCorrectionDeadline(w.deps, fw.port, c, { inspectionId: FD_ID, hours, reason: 'Parts delayed' })
     it('moves the deadline from the current one, keeps a record and respects the maximum', async () => {
       await expect(extend(48)).resolves.toEqual({ correctionDeadline: NOW_MS + 72 * HOUR })
-      expect(w.firstDayInspections.get(FD_ID)?.deadlineExtensions).toEqual([expect.objectContaining({ reason: 'Parts delayed', from: NOW_MS + 24 * HOUR, to: NOW_MS + 72 * HOUR, by: { uid: 'sup1', name: 'Name' } })])
+      expect(w.firstDayInspections.get(FD_ID)?.deadlineExtensions).toEqual([expect.objectContaining({ reason: 'Parts delayed', from: NOW_MS + 24 * HOUR, to: NOW_MS + 72 * HOUR, by: { uid: 'admin', name: 'Name' } })])
       await rejects(extend(300), 'invalid-argument', 'inspection-deadline-invalid')
     })
-    it('is for supervisors (own contractor) and admins, with a reason', async () => {
+    it('is for admins only, with a reason', async () => {
       await rejects(extend(1, safe()), 'permission-denied')
-      await rejects(extend(1, sup2()), 'not-found', 'inspection-not-found')
+      await rejects(extend(1, sup1()), 'permission-denied')
       await expect(extend(1, admin())).resolves.toBeTruthy()
       await rejects(extendCorrectionDeadline(w.deps, fw.port, admin(), { inspectionId: FD_ID, hours: 1, reason: 'x' }), 'invalid-argument')
     })
@@ -387,7 +387,8 @@ describe('deadline', () => {
   describe('cancel', () => {
     it('voids an open inspection with a reason; the vehicle then counts as not inspected', async () => {
       await rejects(cancelInspection(w.deps, fw.port, safe(), { inspectionId: FD_ID, reason: 'Wrong vehicle' }), 'permission-denied')
-      await expect(cancelInspection(w.deps, fw.port, sup1(), { inspectionId: FD_ID, reason: 'Wrong vehicle' })).resolves.toEqual({ status: 'cancelled' })
+      await rejects(cancelInspection(w.deps, fw.port, sup1(), { inspectionId: FD_ID, reason: 'Wrong vehicle' }), 'permission-denied')
+      await expect(cancelInspection(w.deps, fw.port, admin(), { inspectionId: FD_ID, reason: 'Wrong vehicle' })).resolves.toEqual({ status: 'cancelled' })
       expect(w.vehicles.get(FD_VEHICLE)?.firstDayInspection?.status).toBe('cancelled')
       await rejects(cancelInspection(w.deps, fw.port, admin(), { inspectionId: FD_ID, reason: 'Again' }), 'failed-precondition', 'inspection-wrong-status')
       expect(await enforceFirstDayDeadlines(fw.port, NOW_MS + 200 * HOUR)).toMatchObject({ suspended: 0 })

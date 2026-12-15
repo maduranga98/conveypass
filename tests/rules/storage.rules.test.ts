@@ -321,9 +321,9 @@ describe('first-day inspection photos and signatures (Module 4B)', () => {
   const fd = (tenant: string, iid: string, file: string) => `tenants/${tenant}/firstDay/${iid}/${file}`
   const PNG = { contentType: 'image/png' }
 
-  it('admin, Safety Officer and supervisor of the tenant add a photo or a signature once; nothing is overwritten', async () => {
+  it('admin and Safety Officer of the tenant add a photo or a signature once; nothing is overwritten', async () => {
     let n = 0
-    for (const db of [adminA(), safetyA(), supA1()]) {
+    for (const db of [adminA(), safetyA()]) {
       const id = `fdi_okaaaaaa0${n++}`
       await assertSucceeds(uploadBytes(ref(db, fd(A, id, 'i05-abc123.jpg')), jpeg(), JPEG))
       await assertSucceeds(uploadBytes(ref(db, fd(A, id, 'sig-inspector-abc123.png')), jpeg(), PNG))
@@ -333,7 +333,7 @@ describe('first-day inspection photos and signatures (Module 4B)', () => {
   })
 
   it('refuses other roles, other tenants, a bad folder id, a bad file name, other types and files over 8 MB', async () => {
-    for (const db of [officerA(), securityA(), drvA1()]) {
+    for (const db of [supA1(), officerA(), securityA(), drvA1()]) {
       await assertFails(uploadBytes(ref(db, fd(A, 'fdi_nopeaaaaaa', 'x.jpg')), jpeg(), JPEG))
     }
     await assertFails(uploadBytes(ref(adminA(), fd(B, 'fdi_otheraaaaa', 'x.jpg')), jpeg(), JPEG))

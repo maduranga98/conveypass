@@ -179,7 +179,6 @@ export const router = createBrowserRouter([
                   { path: 'assign-drivers', element: lazyEl(<SupervisorAssignDrivers />) },
                   { path: 'penalties', element: lazyEl(<VerificationQueuePage />) },
                   { path: 'first-day', element: lazyEl(<FirstDayListPage viewer="supervisor" />) },
-                  { path: 'first-day/new', element: lazyEl(<FirstDayFormPage viewer="supervisor" />) },
                   { path: 'first-day/:id', element: lazyEl(<FirstDayDetailPage viewer="supervisor" />) },
                   { path: 'visits', element: lazyEl(<VisitsPage scope="supervisor" />) },
                   { path: 'visits/:visitId', element: lazyEl(<VisitDetailPage scope="supervisor" />) },

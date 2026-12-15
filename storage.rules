@@ -113,7 +113,7 @@ service firebase.storage {
 
       allow create: if inTenant(tid)
         && resource == null
-        && role() in ['admin', 'safety', 'supervisor']
+        && role() in ['admin', 'safety']
         && iid.matches('^fdi_[a-z0-9]{10}$')
         && file.matches('^[A-Za-z0-9_-]{1,60}[.](jpg|png)$')
         && request.resource.contentType.matches('^image/(jpeg|png)$')

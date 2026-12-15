@@ -37,7 +37,10 @@ export default function FirstDayListPage({ viewer }: { viewer: FirstDayViewer })
   const [filters, setFilters] = useState<RowFilters>(NO_FILTERS)
   const base = basePath(viewer)
 
-  const rows = useMemo(() => sortRows(filterRows(list.data ?? [], filters, now)), [list.data, filters, now])
+  // A supervisor only reads results: another person's unfinished draft is not shown.
+  const hideDrafts = !can(claims.role, 'firstDay.create')
+  const visibleData = useMemo(() => (hideDrafts ? (list.data ?? []).filter((r) => r.status !== 'draft') : (list.data ?? [])), [list.data, hideDrafts])
+  const rows = useMemo(() => sortRows(filterRows(visibleData, filters, now)), [visibleData, filters, now])
   const { visible, hasMore, remaining, showMore } = usePaged(rows)
   const set = <K extends keyof RowFilters>(k: K, v: RowFilters[K]) => setFilters((f) => ({ ...f, [k]: v }))
   const filtered = filters !== NO_FILTERS && JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
@@ -69,7 +72,7 @@ export default function FirstDayListPage({ viewer }: { viewer: FirstDayViewer })
         <ListSkeleton />
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-      ) : (list.data ?? []).length === 0 ? (
+      ) : visibleData.length === 0 ? (
         <EmptyState icon={<ClipboardList aria-hidden />} title={t.empty.title} body={t.empty.hint} />
       ) : (
         <>

@@ -148,13 +148,13 @@ A 37-item checklist the Safety Officer completes for each heavy vehicle's first 
 | Action | Admin | Officer | Supervisor | Safety | Security / Driver / Yard |
 |---|---|---|---|---|---|
 | Read inspections (`firstDay.view`) | yes | yes | own contractor | yes | no |
-| Create, save draft, submit (`firstDay.create`) | yes | no | own contractor | yes | no |
+| Create, save draft, submit (`firstDay.create`) | yes | no | no | yes | no |
 | Mark items corrected (`firstDay.correct`, no screen uses it) | yes | no | no | yes | no |
 | Verify corrections (`firstDay.verify`) | yes | yes | no | yes | no |
-| Extend the deadline, cancel (`firstDay.extend`, `.cancel`) | yes | no | own contractor | no | no |
+| Extend the deadline, cancel (`firstDay.extend`, `.cancel`) | yes | no | no | no | no |
 | Edit the template flags, lists and settings (`firstDay.template.manage`) | yes | no | no | no | no |
 
-- **Inspectors confirm, supervisors read.** The admin, the Officer and the Safety Officer check the vehicle in person and confirm each failed item (`verifyCorrections`, no prior "corrected" claim). The supervisor only reads why the vehicle is suspended or in a correction period (and may extend or cancel).
+- **Inspectors confirm, supervisors read.** The admin, the Officer and the Safety Officer check the vehicle in person and confirm each failed item (`verifyCorrections`, no prior "corrected" claim). The supervisor is **read only**: they see which of their vehicles failed and why, and cannot inspect, extend, cancel or delete drafts.
 - **States**: `draft`, `passed`, `failed_open`, `correction_submitted`, `passed_after_correction`, `suspended_uncorrected`, `cancelled`. The deadline only pauses once every failed item is claimed; a late verification is accepted.
 - **Result is computed on the server** (`evaluateInspection`, mirrored in `src/lib/firstDayLogic.ts`). Item 37 ("modified") is inverted. A critical item that fails, or an expired revenue licence, insurance or driver licence, suspends the vehicle at once (no grace period).
 - **Suspension** is `vehicles.status = suspended` plus an `inspectionSuspension` marker, so only a passing inspection lifts it; an admin's manual suspension is never overwritten. `enforceInspectionDeadlines` (every 30 minutes) suspends overdue open inspections once.
