@@ -246,7 +246,7 @@ describe('corrections', () => {
     await rejects(claim(safe(), [{ itemId: I(4), fixNote: '' }]), 'invalid-argument', 'notes-required')
     await rejects(claim(safe(), [{ itemId: I(5), fixNote: 'fixed it' }]), 'failed-precondition', 'inspection-wrong-status')
     await rejects(claim(sup2()), 'not-found', 'inspection-not-found')
-    await rejects(claim(admin()), 'permission-denied')
+    await rejects(claim(caller('off1', 'officer')), 'permission-denied')
     await rejects(claim(officer()), 'permission-denied')
   })
   it('is refused after the deadline', async () => {
@@ -277,7 +277,7 @@ describe('corrections', () => {
     })
     it('only the Safety Officer verifies', async () => {
       await rejects(verify([{ itemId: I(4), verified: true }], sup1()), 'permission-denied')
-      await rejects(verify([{ itemId: I(4), verified: true }], admin()), 'permission-denied')
+      await rejects(verify([{ itemId: I(4), verified: true }], caller('off1', 'officer')), 'permission-denied')
     })
     it('a late verification is still accepted (the delay is the officer\'s)', async () => {
       w.firstDayInspections.set(FD_ID, { ...(w.firstDayInspections.get(FD_ID) as never), correctionDeadline: NOW_MS - HOUR })

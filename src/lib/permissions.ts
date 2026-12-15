@@ -68,8 +68,8 @@ export const PERMISSIONS = {
   // drivers have no access (the gate consumes the combined `checkEligibility` output).
   'firstDay.view': ['admin', 'safety', 'supervisor'],
   'firstDay.create': ['admin', 'safety', 'supervisor'],
-  'firstDay.correct': ['safety', 'supervisor'],
-  'firstDay.verify': ['safety'],
+  'firstDay.correct': ['admin', 'safety', 'supervisor'],
+  'firstDay.verify': ['admin', 'safety'],
   'firstDay.extend': ['admin', 'supervisor'],
   'firstDay.cancel': ['admin', 'supervisor'],
   // Delete a draft that was never submitted; lift the suspension an uncorrected inspection caused (after the fixes are seen on site).

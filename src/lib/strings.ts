@@ -1254,6 +1254,7 @@ export const strings = {
 
   // Module 4B: first-day heavy vehicle inspection. Item texts (Sinhala and English) come from the template itself.
   firstDay: {
+    vehicleBadge: { suspended: 'Suspended: inspection', issues: 'Inspection issues', recheck: 'Inspection re-check' },
     nav: 'First-day inspections',
     navShort: 'First-day',
     title: 'First-day inspections',
