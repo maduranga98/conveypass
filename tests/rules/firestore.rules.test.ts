@@ -1104,8 +1104,8 @@ describe('first-day inspections (Module 4B)', () => {
   const events = (db: ReturnType<typeof adminA>, id: string, extra: ReturnType<typeof where>[] = []) =>
     getDocs(query(collection(db, 'firstDayInspectionEvents'), where('tenantId', '==', A), ...extra, where('inspectionId', '==', id)))
 
-  it('admin and Safety Officer read every inspection and event of their company, and nothing of another', async () => {
-    for (const db of [adminA(), safetyA()]) {
+  it('admin, Officer and Safety Officer read every inspection and event of their company, and nothing of another', async () => {
+    for (const db of [adminA(), officerA(), safetyA()]) {
       expect((await assertSucceeds(list(db))).docs.map((d) => d.id).sort()).toEqual(['fdi_c1aaaaaaaa', 'fdi_c2aaaaaaaa'])
       await assertSucceeds(getDoc(doc(db, 'firstDayInspections', 'fdi_c2aaaaaaaa')))
       await assertFails(getDoc(doc(db, 'firstDayInspections', 'fdi_b1aaaaaaaa')))
@@ -1125,8 +1125,8 @@ describe('first-day inspections (Module 4B)', () => {
     await assertFails(events(db, 'fdi_c2aaaaaaaa', [where('contractorId', '==', 'c2')]))
   })
 
-  it('officer, security, drivers and signed-out users have no access at all', async () => {
-    for (const db of [officerA(), securityA(), drvA1(), env.unauthenticatedContext().firestore()]) {
+  it('security, drivers and signed-out users have no access at all', async () => {
+    for (const db of [securityA(), drvA1(), env.unauthenticatedContext().firestore()]) {
       await assertFails(getDoc(doc(db, 'firstDayInspections', 'fdi_c1aaaaaaaa')))
       await assertFails(list(db))
       await assertFails(events(db, 'fdi_c1aaaaaaaa'))

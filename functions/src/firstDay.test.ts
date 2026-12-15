@@ -238,16 +238,21 @@ describe('corrections', () => {
 
   it('marking every failed item moves to correction_submitted; marking some keeps the clock running', async () => {
     await expect(claim(safe(), [{ itemId: I(4), fixNote: 'seat replaced' }])).resolves.toEqual({ status: 'failed_open' })
-    await expect(claim(sup1(), [{ itemId: I(9), fixNote: 'GPS fitted' }])).resolves.toEqual({ status: 'correction_submitted' })
+    await expect(claim(admin(), [{ itemId: I(9), fixNote: 'GPS fitted' }])).resolves.toEqual({ status: 'correction_submitted' })
     expect(w.firstDayInspections.get(FD_ID)).toMatchObject({ correctionRound: 1, corrections: { [I(4)]: { status: 'fixed_claimed' }, [I(9)]: { status: 'fixed_claimed' } } })
     expect(w.vehicles.get(FD_VEHICLE)?.firstDayInspection?.status).toBe('correction_submitted')
   })
   it('needs a note or a photo, a failed item, and the right people', async () => {
     await rejects(claim(safe(), [{ itemId: I(4), fixNote: '' }]), 'invalid-argument', 'notes-required')
     await rejects(claim(safe(), [{ itemId: I(5), fixNote: 'fixed it' }]), 'failed-precondition', 'inspection-wrong-status')
-    await rejects(claim(sup2()), 'not-found', 'inspection-not-found')
-    await rejects(claim(admin()), 'permission-denied')
+    await rejects(claim(sup1()), 'permission-denied')
+    await rejects(claim(caller('off1', 'officer')), 'permission-denied')
     await rejects(claim(officer()), 'permission-denied')
+  })
+  it('an Officer, the Safety Officer or the admin confirm items directly, with no corrected claim first', async () => {
+    await expect(verifyCorrections(w.deps, fw.port, officer(), { inspectionId: FD_ID, results: [{ itemId: I(4), verified: true }] })).resolves.toEqual({ status: 'failed_open' })
+    await expect(verifyCorrections(w.deps, fw.port, admin(), { inspectionId: FD_ID, results: [{ itemId: I(9), verified: true }] })).resolves.toEqual({ status: 'passed_after_correction' })
+    expect(w.vehicles.get(FD_VEHICLE)?.firstDayInspection?.status).toBe('passed_after_correction')
   })
   it('is refused after the deadline', async () => {
     w.firstDayInspections.set(FD_ID, { ...(w.firstDayInspections.get(FD_ID) as never), correctionDeadline: NOW_MS - 1 })
@@ -275,9 +280,9 @@ describe('corrections', () => {
       // The contractor can claim it again.
       await expect(claim(safe(), [{ itemId: I(9), fixNote: 'antenna replaced' }])).resolves.toEqual({ status: 'correction_submitted' })
     })
-    it('only the Safety Officer verifies', async () => {
+    it('the supervisor and security cannot verify', async () => {
       await rejects(verify([{ itemId: I(4), verified: true }], sup1()), 'permission-denied')
-      await rejects(verify([{ itemId: I(4), verified: true }], admin()), 'permission-denied')
+      await rejects(verify([{ itemId: I(4), verified: true }], caller('sec1', 'security')), 'permission-denied')
     })
     it('a late verification is still accepted (the delay is the officer\'s)', async () => {
       w.firstDayInspections.set(FD_ID, { ...(w.firstDayInspections.get(FD_ID) as never), correctionDeadline: NOW_MS - HOUR })

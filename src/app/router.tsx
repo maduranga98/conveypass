@@ -202,6 +202,8 @@ export const router = createBrowserRouter([
                   { path: 'qualifications', element: <OfficerPage>{lazyEl(<DriverQualificationsPage />)}</OfficerPage> },
                   { path: 'vehicles', element: <OfficerPage>{lazyEl(<VehiclesPage scope="officer" />)}</OfficerPage> },
                   { path: 'drivers', element: <OfficerPage>{lazyEl(<DriversPage scope="officer" />)}</OfficerPage> },
+                  { path: 'first-day', element: <OfficerPage>{lazyEl(<FirstDayListPage viewer="officer" />)}</OfficerPage> },
+                  { path: 'first-day/:id', element: <OfficerPage>{lazyEl(<FirstDayDetailPage viewer="officer" />)}</OfficerPage> },
                   { path: 'penalties', element: <OfficerPage>{lazyEl(<PenaltiesPage viewer="officer" issuePath="/officer/penalties/new" />)}</OfficerPage> },
                   { path: 'penalties/new', element: <OfficerPage>{lazyEl(<IssuePenaltyPage listPath="/officer/penalties" typesPath={null} />)}</OfficerPage> },
                   { path: 'qr', element: <OfficerPage>{lazyEl(<QrLabelsPage scope="officer" />)}</OfficerPage> },

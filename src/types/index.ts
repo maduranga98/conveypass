@@ -101,6 +101,8 @@ export interface Vehicle {
   clearance?: VehicleClearance
   /** Copy of the current first-day inspection (Module 4B), written with it by the functions. Absent = none yet. */
   firstDayInspection?: { inspectionId: string; status: import('@/lib/firstDayLogic').FirstDayStatus; correctionDeadline: number | null; at: number }
+  /** Set while an uncorrected first-day inspection holds the vehicle suspended. */
+  inspectionSuspension?: { inspectionId: string; at: number }
   createdAt: Timestamp
   createdBy: string
   updatedAt: Timestamp

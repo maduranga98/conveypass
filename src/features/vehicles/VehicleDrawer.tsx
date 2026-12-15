@@ -17,6 +17,8 @@ import { strings } from '@/lib/strings'
 import { GatePassSection } from '@/features/gatePasses/GatePassSection'
 import { PreTripBadge } from './PreTripBadge'
 import { usePreTripToday } from './usePreTripToday'
+import { VehicleInspectionHold } from '@/features/firstDay/VehicleInspectionHold'
+import { VehicleInspectionBadge } from '@/features/firstDay/VehicleInspectionBadge'
 import { ClearanceBadge } from '@/features/inspections/ClearanceBadge'
 import { InspectionHistory } from '@/features/inspections/InspectionHistory'
 import { clearanceOfVehicle } from '@/features/inspections/model'
@@ -113,11 +115,14 @@ function DrawerBody({ scope, vehicle, contractorName, onEdit, onClose }: Omit<Pr
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={vehicle.status} />
+        <VehicleInspectionBadge vehicle={vehicle} />
         {blocked.vehicles.has(vehicle.id) && <BlockedBadge />}
         <Badge tone="accent">{vehicle.type}</Badge>
         {vehicle.makeModel && <span className="text-sm text-slate-600">{vehicle.makeModel}</span>}
         {contractorName && scope !== 'supervisor' && <span className="text-sm text-slate-500">· {contractorName}</span>}
       </div>
+
+      <VehicleInspectionHold vehicle={vehicle} />
 
       <section className="space-y-3 border-t border-slate-100 pt-5" aria-label={t.documents}>
         <div className="flex items-center justify-between gap-3">

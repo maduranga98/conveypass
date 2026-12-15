@@ -7,7 +7,7 @@ import type { FirstDayInspection, TemplateItem } from '@/types/firstDay'
 const t = strings.firstDay
 
 /** Which screens a first-day list serves: the whole company (admin, Safety Officer) or one contractor (supervisor). */
-export type FirstDayViewer = 'admin' | 'safety' | 'supervisor'
+export type FirstDayViewer = 'admin' | 'officer' | 'safety' | 'supervisor'
 
 export const basePath = (viewer: FirstDayViewer): string => `/${viewer}/first-day`
 

@@ -13,6 +13,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { ELIGIBILITY_STATUSES } from '@/lib/expiry'
 import { CLEARANCE_STATUSES } from '@/lib/inspectionLogic'
 import { strings } from '@/lib/strings'
+import { VehicleInspectionBadge } from '@/features/firstDay/VehicleInspectionBadge'
 import { ClearanceBadge } from '@/features/inspections/ClearanceBadge'
 import { clearanceOfVehicle } from '@/features/inspections/model'
 import { useBlocked } from '@/features/penalties/feed'
@@ -131,7 +132,13 @@ export default function VehiclesPage({ scope }: { scope: Scope }) {
     },
     { key: 'preTrip', header: t.columns.preTrip, cell: (v) => <PreTripBadge pass={preTrip.get(v.id)} /> },
     { key: 'clearance', header: t.columns.clearance, cell: (v) => <ClearanceBadge clearance={clearanceOfVehicle(v)} showReason /> },
-    { key: 'status', header: t.columns.status, cell: (v) => <StatusBadge status={v.status} /> },
+    { key: 'status', header: t.columns.status, cell: (v) => (
+        <span className="flex flex-wrap items-center gap-1">
+          <StatusBadge status={v.status} />
+          <VehicleInspectionBadge vehicle={v} />
+        </span>
+      ),
+    },
   ]
 
   const actions = (v: WithId<Vehicle>) => (
