@@ -1722,6 +1722,8 @@ export const strings = {
       denied: 'Camera access was blocked. Allow the camera for this site, or choose a photo instead.',
       unsupported: "This browser can't open the camera here. Take or choose a photo instead.",
       chooseFile: 'Take or choose photo',
+      takePhoto: 'Take photo',
+      gallery: 'Choose from gallery',
       processing: 'Preparing photo…',
       failed: 'Could not use that photo. Try again.',
     },
