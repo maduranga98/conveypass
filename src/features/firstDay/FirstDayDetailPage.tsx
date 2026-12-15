@@ -69,6 +69,8 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
   const hasOpenItems = r.failedItemIds.some((i) => ['open', 'failed_again'].includes(r.corrections[i]?.status ?? 'open'))
   const hasClaimed = r.failedItemIds.some((i) => r.corrections[i]?.status === 'fixed_claimed')
   const role = claims.role
+  // A supervisor sees only what failed and why: no full checklist, signatures, documents or timeline.
+  const justFailed = !can(role, 'firstDay.create') && !can(role, 'firstDay.verify')
   const failedItems = items.filter((i) => r.failedItemIds.includes(i.id))
 
   return (
@@ -142,6 +144,7 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
         </section>
       )}
 
+      {!justFailed && (
       <section className="space-y-3" aria-labelledby="fd-docs">
         <h2 id="fd-docs" className="text-lg font-semibold">
           {d.documents}
@@ -156,6 +159,7 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
         </dl>
         {r.fitnessCertPhotoPath && <PenaltyPhoto path={r.fitnessCertPhotoPath} alt={t.form.fitnessCertPhoto} className="size-24" />}
       </section>
+      )}
 
       {failedItems.length > 0 && (
         <section className="space-y-3" aria-labelledby="fd-failed">
@@ -203,6 +207,7 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
         </section>
       )}
 
+      {!justFailed && (
       <section className="space-y-2" aria-labelledby="fd-all">
         <details className="rounded-xl border border-slate-200 bg-surface">
           <summary id="fd-all" className="cursor-pointer px-4 py-3 text-lg font-semibold focus-visible:outline-2 focus-visible:outline-focus">
@@ -224,7 +229,10 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
           </ul>
         </details>
       </section>
+      )}
 
+      {!justFailed && (
+      <>
       <section className="space-y-3" aria-labelledby="fd-sign">
         <h2 id="fd-sign" className="text-lg font-semibold">
           {t.form.inspector} / {t.form.contractorRep}
@@ -257,6 +265,8 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
           </ol>
         )}
       </section>
+      </>
+      )}
 
       {can(role, 'firstDay.cancel') && !isFinalStatus(r.status) && r.status !== 'draft' && (
         <div>

@@ -55,7 +55,8 @@ export function useFirstDayEvents(id: string | undefined) {
       ),
       (snap): FirstDayEvent[] => snap.docs.map((d) => d.data() as FirstDayEvent),
     ),
-    Boolean(id) && (claims.role !== 'supervisor' || contractorId !== null),
+    // A supervisor reads only the failed points, not the timeline (and needs no extra index for it).
+    Boolean(id) && claims.role !== 'supervisor',
   )
 }
 
