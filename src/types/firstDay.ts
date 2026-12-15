@@ -70,6 +70,7 @@ export interface FirstDayInspection {
   correctionDeadline: number | null
   deadlineExtensions: { by: { uid: string; name: string }; reason: string; from: number; to: number; at: number }[]
   suspensionActive: boolean
+  suspensionLiftedAt?: number
   parentInspectionId: string | null
   inspectorId: string
   inspectorName: string

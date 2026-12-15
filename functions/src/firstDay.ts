@@ -99,6 +99,8 @@ export interface FirstDayInspectionData {
   correctionRound: number
   /** True while this inspection's failure keeps the vehicle suspended (`vehicles.inspectionSuspension`). */
   suspensionActive: boolean
+  /** Set when the suspension was lifted by hand (`reactivateVehicle`). */
+  suspensionLiftedAt?: number
   parentInspectionId: string | null
   inspectorId: string
   inspectorRole: Role
@@ -731,7 +733,7 @@ export function planReactivate(id: string, input: { note: string }, ctx: FirstDa
     ? { status: 'active', inspectionSuspension: null, ...(v.firstDayInspection?.inspectionId === id ? { firstDayInspection: null } : {}) }
     : undefined
   const note = input.note.trim()
-  const record: FirstDayInspectionData = { ...r, suspensionActive: false, updatedAt: nowMs, updatedBy: caller.uid }
+  const record: FirstDayInspectionData = { ...r, suspensionActive: false, suspensionLiftedAt: nowMs, updatedAt: nowMs, updatedBy: caller.uid }
   return {
     kind: 'write',
     write: {

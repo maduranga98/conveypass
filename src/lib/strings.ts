@@ -1271,6 +1271,7 @@ export const strings = {
       correction_submitted: 'Re-check',
       passed_after_correction: 'Corrected',
       suspended_uncorrected: 'Suspended',
+      lifted: 'Reactivated',
       cancelled: 'Cancelled',
     },
     statusHint: {
@@ -1280,6 +1281,7 @@ export const strings = {
       correction_submitted: 'Waiting for the Safety Officer to re-verify',
       passed_after_correction: 'All failed items corrected and verified',
       suspended_uncorrected: 'Deadline passed with open items. The vehicle is suspended.',
+      lifted: 'Deadline passed with open items. The suspension was lifted and the vehicle is active.',
       cancelled: 'Cancelled',
     },
     left: (text: string) => `${text} left`,

@@ -117,7 +117,7 @@ export default function FirstDayListPage({ viewer }: { viewer: FirstDayViewer })
                         </span>
                         {r.failedItemIds.length > 0 && <span className="text-sm text-slate-700">{t.failedCount(r.failedItemIds.length)}</span>}
                         {left && <span className={cn('text-sm font-medium', left.overdue ? 'text-danger' : 'text-ink')}>{left.text}</span>}
-                        <FirstDayStatusBadge status={r.status} />
+                        <FirstDayStatusBadge status={r.status} lifted={r.suspensionLiftedAt !== undefined} />
                       </Link>
                       {r.status === 'draft' && can(claims.role, 'firstDay.delete') && (
                         <button

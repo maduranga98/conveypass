@@ -77,12 +77,12 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-mono text-2xl font-semibold tracking-wide">{r.plate}</h1>
-          <FirstDayStatusBadge status={r.status} />
+          <FirstDayStatusBadge status={r.status} lifted={r.suspensionLiftedAt !== undefined} />
         </div>
         <p className="text-sm text-slate-600">
           {r.referenceNo} · {r.location || strings.common.none} · {formatWhen(r.createdAt, tz)}
         </p>
-        <p className="text-sm text-slate-600">{t.statusHint[r.status]}</p>
+        <p className="text-sm text-slate-600">{r.suspensionLiftedAt !== undefined && r.status === 'suspended_uncorrected' ? t.statusHint.lifted : t.statusHint[r.status]}</p>
         {r.status === 'cancelled' && r.cancelReason && <p className="text-sm text-slate-700">{d.cancelledReason(r.cancelReason)}</p>}
       </header>
 
