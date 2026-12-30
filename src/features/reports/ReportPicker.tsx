@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardX, DoorOpen, Gauge, Ticket, Truck, UserRound } from 'lucide-react'
+import { BarChart3, ClipboardX, DoorOpen, Gauge, Ticket, Truck, UserRound, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { cn } from '@/lib/cn'
 import { strings } from '@/lib/strings'
@@ -12,6 +12,7 @@ const ICONS: Record<ReportType, ComponentType<{ className?: string; 'aria-hidden
   vehicle_history: Truck,
   driver_history: UserRound,
   gate_passes: Ticket,
+  ro_team: Users,
 }
 
 /** A list of cards, one line each. The current report is marked with `aria-current`. */

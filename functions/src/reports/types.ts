@@ -8,6 +8,7 @@ export const REPORT_TYPES = [
   'vehicle_history',
   'driver_history',
   'gate_passes',
+  'ro_team',
 ] as const
 export type ReportType = (typeof REPORT_TYPES)[number]
 
@@ -48,6 +49,12 @@ export interface ReportVisit {
   dateKey: string
   checkInAt: number
   checkOutAt: number | null
+}
+
+/** The driver details only the RO Team report shows. */
+export interface ReportDriverContact {
+  nicNo?: string | null
+  phone?: string | null
 }
 
 export type CellValue = string | number | boolean | null
@@ -115,6 +122,8 @@ export interface ReportInput {
   /** The gate time in hours (the company's dwell limit, default 16): a pass's entries end this long after its first check-in. */
   gateTimeHours: number
   contractorNames: ReadonlyMap<string, string>
+  /** Driver uid -> contact details (only the RO Team report reads them). */
+  driverContacts: ReadonlyMap<string, ReportDriverContact>
   /** Rejection reason code -> label (the tenant's list, or the defaults). */
   reasonLabels: ReadonlyMap<string, string>
   timezone: string

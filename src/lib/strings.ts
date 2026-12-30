@@ -2321,6 +2321,7 @@ export const strings = {
       vehicle_history: { title: 'Vehicle history', description: 'One row per day for a single vehicle.' },
       driver_history: { title: 'Driver history', description: 'One row per day for a single driver.' },
       gate_passes: { title: 'Gate pass details', description: 'Each day’s gate passes: approvals, first check-in, entries and exits, and when the gate time ends.' },
+      ro_team: { title: 'RO Team', description: 'Gate pass details with each driver’s ID (NIC) and mobile number.' },
     },
     filters: {
       title: 'Filters',

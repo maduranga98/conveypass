@@ -17,7 +17,7 @@ import {
   type StoragePort,
 } from './core.js'
 import { planSubmit } from './passRules.js'
-import type { ReportEvent, ReportPass, ReportVisit } from './reports/types.js'
+import type { ReportDriverContact, ReportEvent, ReportPass, ReportVisit } from './reports/types.js'
 import { clearanceOf } from './inspectionLogic.js'
 import type { ContractorData, DriverData, GateEventData, InspectionData, PassData, PenaltyData, PenaltyTypeData, TenantData, UserData, VehicleClearance, VehicleData } from './types.js'
 
@@ -707,6 +707,10 @@ export const dataPort = (): DataPort => {
     listContractorNames: async (tenantId) => {
       const snap = await db.collection('contractors').where('tenantId', '==', tenantId).select('name').get()
       return new Map(snap.docs.map((d) => [d.id, String((d.data() as { name?: unknown }).name ?? d.id)]))
+    },
+    listDriverContacts: async (tenantId) => {
+      const snap = await db.collection('drivers').where('tenantId', '==', tenantId).select('nicNo', 'phone').get()
+      return new Map(snap.docs.map((d) => [d.id, d.data() as ReportDriverContact]))
     },
     listUserIdsByContractor: async (tenantId, contractorId) => {
       const snap = await db

@@ -6,7 +6,7 @@ import { isPinRole, sessionExpired } from './session.js'
 import type { InvalidationReason } from './inspectionLogic.js'
 import type { SlaSettings } from './defaultSla.js'
 import type { QualificationTypeDef } from './requirementLogic.js'
-import type { ReportEvent, ReportPass, ReportVisit } from './reports/types.js'
+import type { ReportDriverContact, ReportEvent, ReportPass, ReportVisit } from './reports/types.js'
 import { sanitiseMeta } from './auditMeta.js'
 import { dateKey, DEFAULT_TIMEZONE } from './dates.js'
 import { computeEligibility, isoFromDateKey, warningDaysOf } from './expiry.js'
@@ -262,6 +262,8 @@ export interface DataPort {
   listVisits(q: { tenantId: string; fromKey: string; toKey: string }, limit: number): Promise<ReportVisit[]>
   /** Contractor id -> name for the tenant. */
   listContractorNames(tenantId: string): Promise<Map<string, string>>
+  /** Driver uid -> NIC and phone for the tenant: the RO Team report. */
+  listDriverContacts(tenantId: string): Promise<Map<string, ReportDriverContact>>
   /** Auth uids of every `users` doc of this contractor. */
   listUserIdsByContractor(tenantId: string, contractorId: string): Promise<string[]>
 

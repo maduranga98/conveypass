@@ -23,6 +23,14 @@ const COLUMNS: ReportColumn[] = [
   { key: 'gate', label: 'At the gate', type: 'text' },
 ]
 
+/** RO Team: the same report, with the driver's ID (NIC) and mobile number beside the name. */
+const RO_TEAM_COLUMNS: ReportColumn[] = COLUMNS.flatMap((c) =>
+  c.key === 'driver' ? [c, { key: 'driverNic', label: 'Driver ID (NIC)', type: 'text' as const }, { key: 'driverPhone', label: 'Mobile number', type: 'text' as const }] : [c],
+)
+
+/** Stored as `947XXXXXXXX`, shown as `07X XXX XXXX` (the spaces also stop a spreadsheet dropping the leading zero). */
+const phoneText = (phone: string): string => phone.replace(/^94(7\d)(\d{3})(\d{4})$/, '0$1 $2 $3')
+
 const dateText = (key: string): string => `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}`
 
 /** The visits of a pass: by `passId`, else (visits that predate it) by vehicle and check-in day. */
@@ -37,6 +45,7 @@ function visitsOf(pass: ReportPass, visits: readonly ReportVisit[]): ReportVisit
  */
 export function buildGatePasses(input: ReportInput): Pick<ReportResult, 'columns' | 'rows' | 'summary'> {
   const { contractorNames, generatedAt, gateTimeHours } = input
+  const roTeam = input.type === 'ro_team'
   let approved = 0
   let entered = 0
   let rejected = 0
@@ -62,6 +71,7 @@ export function buildGatePasses(input: ReportInput): Pick<ReportResult, 'columns
       vehicleType: p.vehicleType,
       contractor: contractorName(contractorNames, p.contractorId),
       driver: p.driverName,
+      ...(roTeam ? { driverNic: input.driverContacts.get(p.driverId)?.nicNo ?? '', driverPhone: phoneText(input.driverContacts.get(p.driverId)?.phone ?? '') } : {}),
       status: STATUS_LABELS[p.status],
       submitted: p.submittedAt,
       supervisor: p.supervisor?.name ?? '',
@@ -80,7 +90,7 @@ export function buildGatePasses(input: ReportInput): Pick<ReportResult, 'columns
   rows.sort((a, b) => byText(String(a.date), String(b.date)) || byText(String(a.plate), String(b.plate)) || byText(a._id, b._id))
 
   return {
-    columns: COLUMNS,
+    columns: roTeam ? RO_TEAM_COLUMNS : COLUMNS,
     rows: rows.map(({ _id, ...row }) => {
       void _id
       return row

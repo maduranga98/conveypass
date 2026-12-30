@@ -267,6 +267,16 @@ describe('gate_passes (gate pass details of a day)', () => {
     expect(r.summary.tiles.map((t) => [t.key, t.value])).toEqual([['passes', 1], ['approved', 1], ['entered', 1], ['entries', 3], ['inside', 1], ['rejected', 0]])
   })
 
+  it('RO Team adds the driver ID and mobile number to the same rows', () => {
+    const pass = day()
+    const base = { passes: [pass], visits: [visit('a', 30, 90)], driverContacts: new Map([[pass.driverId, { nicNo: '199012345678', phone: '94771234567' }]]) }
+    const r = buildReport(makeInput({ ...base, type: 'ro_team' }))
+    const plain = buildReport(makeInput({ ...base, type: 'gate_passes' }))
+    expect(r.rows[0]).toEqual({ ...plain.rows[0], driverNic: '199012345678', driverPhone: '077 123 4567' })
+    expect(r.columns.map((c) => c.key)).toEqual(expect.arrayContaining(['driver', 'driverNic', 'driverPhone']))
+    expect(plain.columns.map((c) => c.key)).not.toContain('driverNic')
+  })
+
   it('a pass that never came in has no entry columns; the company gate time sets the end', () => {
     const r = buildReport(
       makeInput({ type: 'gate_passes', gateTimeHours: 10, passes: [makePass({ status: 'officer_approved' }), day({ id: 'veh_bbbbbbbbbb_20260310', vehicleId: 'veh_bbbbbbbbbb', plateNo: 'AA 1' })], visits: [] }),
