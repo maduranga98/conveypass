@@ -18,7 +18,7 @@ import type { FirstDayCorrection, TemplateItem } from '@/types/firstDay'
 import { CancelDialog, ExtendDialog, ReactivateDialog, VerifyDialog } from './FirstDayActions'
 import { FirstDayStatusBadge } from './FirstDayStatusBadge'
 import { basePath, countdown, formatWhen, type FirstDayViewer } from './model'
-import { useFirstDay, useFirstDayEvents, useFirstDayTemplate, useVehiclePointsAt } from './queries'
+import { useFirstDay, useFirstDayEvents, useFirstDayTemplate } from './queries'
 
 const t = strings.firstDay
 const d = t.detail
@@ -44,9 +44,6 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
   const [dialog, setDialog] = useState<Dialog>(null)
   const base = basePath(viewer)
   const items: TemplateItem[] = useMemo(() => template.data?.items ?? [], [template.data])
-
-  const suspendedResult = row.data?.status === 'suspended_uncorrected'
-  const pointedAt = useVehiclePointsAt(row.data?.vehicleId, row.data?.id, suspendedResult)
 
   const back = (
     <Link to={base} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
@@ -91,7 +88,7 @@ export default function FirstDayDetailPage({ viewer }: { viewer: FirstDayViewer 
         {r.status === 'cancelled' && r.cancelReason && <p className="text-sm text-slate-700">{d.cancelledReason(r.cancelReason)}</p>}
       </header>
 
-      {(r.suspensionActive || (suspendedResult && pointedAt)) && (
+      {r.suspensionActive && (
         <NotificationBanner
           tone="error"
           action={

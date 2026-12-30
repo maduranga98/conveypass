@@ -721,26 +721,18 @@ export async function cancelInspection(deps: Deps, port: FirstDayPort, caller: C
 
 /**
  * Lifts the suspension an uncorrected inspection caused, once the problems were fixed on site. Admin or Safety Officer, note
- * required. The inspection holds the vehicle while its suspension is active OR the vehicle still points at it (older records
- * and hand-edited vehicles have no active suspension, yet the gate reads the pointer). A manual suspension (no inspection
- * marker) and a newer inspection's pointer stay. Clearing the pointer stops the suspended result holding the gate.
+ * required. Only the vehicle's own suspension marker for THIS inspection is lifted (an admin's manual suspension, or one from a
+ * newer inspection, stays). The vehicle's inspection pointer is cleared so the suspended result no longer holds the gate.
  */
 export function planReactivate(id: string, input: { note: string }, ctx: FirstDayCtx, env: Pick<Env, 'caller' | 'actorName' | 'nowMs'>): FirstDayOutcome {
   const { caller, nowMs } = env
   const r = ownRecord(caller, ctx.current)
+  if (r.status !== 'suspended_uncorrected' || !r.suspensionActive) throw failWith('failed-precondition', 'inspection-wrong-status', 'This inspection is not holding a suspension', { status: r.status })
   const v = ctx.vehicle
-  const pointed = v?.firstDayInspection?.inspectionId === id
-  if (r.status !== 'suspended_uncorrected' || !(r.suspensionActive || pointed)) {
-    throw failWith('failed-precondition', 'inspection-wrong-status', 'This inspection is not holding a suspension', { status: r.status })
-  }
-  const marker = v?.inspectionSuspension
-  const clearsMarker = Boolean(marker) && (pointed || marker?.inspectionId === id)
-  const lifts = clearsMarker && v?.status === 'suspended'
-  const patch: VehicleFirstDayPatch = {
-    ...(lifts ? { status: 'active' as const } : {}),
-    ...(clearsMarker ? { inspectionSuspension: null } : {}),
-    ...(pointed ? { firstDayInspection: null } : {}),
-  }
+  const lifts = v?.status === 'suspended' && v.inspectionSuspension?.inspectionId === id
+  const patch: VehicleFirstDayPatch | undefined = lifts
+    ? { status: 'active', inspectionSuspension: null, ...(v.firstDayInspection?.inspectionId === id ? { firstDayInspection: null } : {}) }
+    : undefined
   const note = input.note.trim()
   const record: FirstDayInspectionData = { ...r, suspensionActive: false, suspensionLiftedAt: nowMs, updatedAt: nowMs, updatedBy: caller.uid }
   return {
@@ -749,7 +741,7 @@ export function planReactivate(id: string, input: { note: string }, ctx: FirstDa
       record,
       events: [{ type: 'reactivated', actorId: caller.uid, payload: { note, vehicleLifted: lifts } }],
       audit: makeAudit(caller, 'firstDay.reactivate', id, { vehicleLifted: lifts }, 'inspection'),
-      ...(Object.keys(patch).length > 0 ? { vehicle: patch } : {}),
+      ...(patch ? { vehicle: patch } : {}),
     },
   }
 }
