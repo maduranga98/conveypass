@@ -27,7 +27,7 @@ function Stat({ to, icon, label, value, tone }: { to: string; icon: ReactNode; l
     <Link to={to} className={cn('flex items-center gap-3 rounded-xl border border-slate-200 bg-surface p-4 shadow-sm hover:border-slate-300', focusRing)}>
       <span
         className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-lg [&>svg]:size-5',
+          'grid size-10 shrink-0 place-items-center rounded-lg max-[359px]:hidden [&>svg]:size-5',
           tone === 'success' ? 'bg-success-soft text-success-strong' : tone === 'danger' ? 'bg-danger-soft text-danger-strong' : 'bg-slate-100 text-ink',
         )}
       >
@@ -80,7 +80,7 @@ export default function SupervisorHome() {
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{strings.home.welcome(profile.name)}</h1>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {/* The queue: the one thing a supervisor opens the app for. */}
           <section aria-labelledby="sup-queue" className="overflow-hidden rounded-2xl bg-brand text-on-solid shadow-sm">

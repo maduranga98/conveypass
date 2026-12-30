@@ -25,14 +25,14 @@ function Tile({ icon, label, value, tone, active, onClick }: { icon: React.React
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'flex items-center gap-3 rounded-xl border bg-surface p-4 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+        'flex flex-col items-center rounded-xl border bg-surface px-1 py-3 text-center shadow-sm sm:flex-row sm:gap-3 sm:p-4 sm:text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         active ? 'border-brand ring-1 ring-brand' : 'border-slate-200 hover:border-slate-300',
       )}
     >
-      <span className={cn('grid size-10 shrink-0 place-items-center rounded-lg [&>svg]:size-5', toneCls)}>{icon}</span>
+      <span className={cn('hidden size-10 shrink-0 place-items-center rounded-lg sm:grid [&>svg]:size-5', toneCls)}>{icon}</span>
       <span>
-        <span className="block text-3xl leading-tight font-bold tracking-tight tabular-nums">{value}</span>
-        <span className="block text-sm text-slate-600">{label}</span>
+        <span className="block text-2xl sm:text-3xl leading-tight font-bold tracking-tight tabular-nums">{value}</span>
+        <span className="block text-xs text-slate-600 sm:text-sm">{label}</span>
       </span>
     </button>
   )
@@ -73,7 +73,7 @@ export default function DailyPage() {
         </label>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
         <Tile icon={<CheckCircle2 aria-hidden />} label={t.vehiclesIn} value={counts.approved} tone="success" active={filter === 'approved'} onClick={() => setFilter(filter === 'approved' ? 'all' : 'approved')} />
         <Tile icon={<XCircle aria-hidden />} label={t.vehiclesRejected} value={counts.rejected} tone="danger" active={filter === 'rejected'} onClick={() => setFilter(filter === 'rejected' ? 'all' : 'rejected')} />
         <Tile icon={<Clock aria-hidden />} label={t.waiting} value={counts.waiting} tone="accent" active={filter === 'waiting'} onClick={() => setFilter(filter === 'waiting' ? 'all' : 'waiting')} />
@@ -100,8 +100,8 @@ export default function DailyPage() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-bold tracking-tight">{p.plateNo}</span>
-                  <span className="block truncate text-sm text-slate-600">
-                    {p.driverName} · {formatTime(toMs(p.submittedAt))}
+                  <span className="block text-sm text-slate-600">
+                    {p.driverName} · <span className="whitespace-nowrap">{formatTime(toMs(p.submittedAt))}</span>
                   </span>
                   {p.status === 'rejected' && p.rejection && <span className="block truncate text-xs text-slate-700">{p.rejection.reason}</span>}
                 </span>

@@ -116,7 +116,7 @@ export default function AssignDriversPage() {
                         </span>
                       ))}
                     </p>
-                    <p className="truncate text-sm text-slate-600">
+                    <p className="line-clamp-2 text-sm text-slate-600">
                       {names.length === 0
                         ? t.noDriver
                         : names.map(({ d, id }) => (d ? (d.status === 'active' ? d.name : t.inactiveDriver(d.name)) : id)).join(', ')}

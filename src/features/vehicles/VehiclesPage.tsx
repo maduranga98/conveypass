@@ -22,6 +22,7 @@ import { ExportExpiredButton } from '@/features/shared/ExportExpiredButton'
 import { expiredVehicleRows, VEHICLE_EXPORT_COLUMNS } from '@/features/shared/expiredExport'
 import { eligibilityOf, useTenantDocuments } from '@/features/shared/documents'
 import { matchesSearch, usePaged } from '@/features/shared/list'
+import { PageActions } from '@/features/shared/PageActions'
 import { ListToolbar } from '@/features/shared/ListToolbar'
 import { CapNotice, ClearFilters, ShowMore } from '@/features/shared/ListStates'
 import { useContractorList, useDrivers, useVehicles } from '@/features/shared/queries'
@@ -159,7 +160,7 @@ export default function VehiclesPage({ scope }: { scope: Scope }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        <div className="flex flex-wrap gap-2">
+        <PageActions>
           <ExportExpiredButton
             build={() => expiredVehicleRows(items, (id) => contractorNames.get(id) ?? '', today)}
             columns={VEHICLE_EXPORT_COLUMNS}
@@ -171,7 +172,7 @@ export default function VehiclesPage({ scope }: { scope: Scope }) {
           <Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setFormFor('new')}>
             {t.add}
           </Button>
-        </div>
+        </PageActions>
       </div>
 
       {loading ? (
