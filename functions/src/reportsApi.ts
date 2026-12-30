@@ -163,7 +163,7 @@ export async function runReport(deps: Deps, caller: Caller, raw: unknown, scanCa
     passes = await deps.data.listPasses(query, scanCap + 1)
     if (passes.length > scanCap) throw tooLarge()
     events = []
-    if (input.type === 'gate_passes') {
+    if (input.type === 'gate_passes' || input.type === 'ro_team') {
       // The in/out movements of the same days. Filters apply in memory (visits carry the vehicle id and the pass id).
       const vq = { tenantId, fromKey: bounds.fromKey, toKey: bounds.toKey }
       if ((await deps.data.countVisits(vq)) > scanCap) throw tooLarge()
@@ -182,6 +182,7 @@ export async function runReport(deps: Deps, caller: Caller, raw: unknown, scanCa
     visits,
     gateTimeHours: dwellLimitHoursOf(tenant),
     contractorNames: await deps.data.listContractorNames(tenantId),
+    driverContacts: input.type === 'ro_team' ? await deps.data.listDriverContacts(tenantId) : new Map(),
     reasonLabels,
     timezone,
     from: input.from,

@@ -17,6 +17,7 @@ export function buildReport(input: ReportInput): ReportResult {
       case 'gate_log':
         return buildGateLog(input)
       case 'gate_passes':
+      case 'ro_team':
         return buildGatePasses(input)
       case 'contractor_activity':
         return buildContractorActivity(input)

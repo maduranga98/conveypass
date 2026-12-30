@@ -476,6 +476,8 @@ export function makeWorld(): World {
           .map(([id, e]) => ({ ...structuredClone(e), id })),
       listContractorNames: async (tenantId) =>
         new Map([...w.contractors].filter(([, c]) => c.tenantId === tenantId).map(([id]) => [id, `Name ${id}`])),
+      listDriverContacts: async (tenantId) =>
+        new Map([...w.drivers].filter(([, d]) => d.tenantId === tenantId).map(([id, d]) => [id, { nicNo: d.nicNo ?? null, phone: d.phone }])),
       listUserIdsByContractor: async (tenantId, contractorId) =>
         [...w.users].filter(([, u]) => u.tenantId === tenantId && u.contractorId === contractorId).map(([uid]) => uid),
     },
