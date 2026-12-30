@@ -4,6 +4,7 @@ import { useSession } from '@/features/auth/useAuth'
 import { db } from '@/lib/firebase'
 import { getFirstDayTemplate } from '@/lib/api'
 import { liveDoc, liveQuery, useLiveQuery } from '@/lib/liveQuery'
+import type { Vehicle } from '@/types'
 import type { FirstDayEvent, FirstDayInspection } from '@/types/firstDay'
 import type { FirstDayRow } from './model'
 
@@ -36,6 +37,17 @@ export function useFirstDay(id: string | undefined) {
     liveDoc(doc(db, 'firstDayInspections', id ?? '_'), (snap): FirstDayRow | null => (snap.exists() ? { ...(snap.data() as FirstDayInspection), id: snap.id } : null)),
     Boolean(id),
   )
+}
+
+/** True while the vehicle still points at this inspection, so its result still counts at the gate. */
+export function useVehiclePointsAt(vehicleId: string | undefined, inspectionId: string | undefined, enabled: boolean): boolean {
+  const { claims } = useSession()
+  const row = useLiveQuery(
+    ['firstDay', 'vehiclePointer', claims.tenantId, vehicleId ?? ''],
+    liveDoc(doc(db, 'vehicles', vehicleId ?? '_'), (snap): string | null => (snap.data() as Pick<Vehicle, 'firstDayInspection'> | undefined)?.firstDayInspection?.inspectionId ?? null),
+    enabled && Boolean(vehicleId),
+  )
+  return inspectionId !== undefined && row.data === inspectionId
 }
 
 /** The inspection's event record, oldest first. The query carries the same clauses as the rules. */

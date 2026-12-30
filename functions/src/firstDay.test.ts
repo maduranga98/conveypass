@@ -320,6 +320,17 @@ describe('reactivating after an uncorrected suspension', () => {
     expect(w.firstDayInspections.get(FD_ID)?.suspensionActive).toBe(false)
     await rejects(reactivateVehicle(w.deps, fw.port, admin(), { inspectionId: FD_ID, note: 'Again' }), 'failed-precondition', 'inspection-wrong-status')
   })
+
+  it('releases a vehicle that still points at the inspection after its flags were edited by hand', async () => {
+    const vehicle = w.vehicles.get(FD_VEHICLE) as NonNullable<ReturnType<typeof w.vehicles.get>>
+    w.vehicles.set(FD_VEHICLE, { ...vehicle, status: 'active', inspectionSuspension: undefined })
+    w.firstDayInspections.set(FD_ID, Object.assign({}, w.firstDayInspections.get(FD_ID), { suspensionActive: false }))
+
+    await reactivateVehicle(w.deps, fw.port, admin(), { inspectionId: FD_ID, note: 'Fixed on site' })
+
+    expect(w.vehicles.get(FD_VEHICLE)?.status).toBe('active')
+    expect(w.vehicles.get(FD_VEHICLE)?.firstDayInspection).toBeUndefined()
+  })
 })
 
 describe('deadline', () => {
