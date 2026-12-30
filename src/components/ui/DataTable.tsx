@@ -64,9 +64,9 @@ export function DataTable<T>({ columns, rows, rowKey, actions, caption }: DataTa
             <div className="font-medium text-ink">{primary?.cell(row)}</div>
             <dl className="space-y-1.5 text-sm">
               {secondary.map((c) => (
-                <div key={c.key} className="flex items-center justify-between gap-4">
-                  <dt className="text-slate-500">{c.header}</dt>
-                  <dd className="text-right text-slate-700">{c.cell(row)}</dd>
+                <div key={c.key} className="flex items-start justify-between gap-4">
+                  <dt className="shrink-0 text-slate-500">{c.header}</dt>
+                  <dd className="min-w-0 text-right text-slate-700">{c.cell(row)}</dd>
                 </div>
               ))}
             </dl>

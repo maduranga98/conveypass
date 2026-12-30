@@ -39,7 +39,7 @@ export function PassRow({ pass, now, today, to, active = false, overdue = false,
   const waited = timeAgo(since === undefined ? toMs(pass.submittedAt) : since, now)
   const body = (
     <>
-      <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-slate-200">
+      <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-slate-200 max-[359px]:hidden">
         <EvidenceThumb path={pass.evidence.gps.path} alt={c.photoOf(strings.approvals.evidence.gps, pass.plateNo)} removed={Boolean(pass.evidenceDeletedAt)} />
       </div>
       <div className="min-w-0 flex-1">

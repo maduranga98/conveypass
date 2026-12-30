@@ -2161,7 +2161,7 @@ export const strings = {
   },
 
   supervisor: {
-    nav: { home: 'Home', approvals: 'Approvals', daily: 'Daily count', dailyShort: 'Daily', assign: 'Assign drivers', assignShort: 'Assign', penalties: 'Penalties', visits: 'Visits', vehicles: 'Vehicles', drivers: 'Drivers', qr: 'QR labels', qrShort: 'QR', account: 'Account settings' },
+    nav: { home: 'Home', approvals: 'Approvals', daily: 'Daily count', dailyShort: 'Daily', assign: 'Assign drivers', assignShort: 'Assign', penalties: 'Penalties', visits: 'Visits', vehicles: 'Vehicles', drivers: 'Drivers', qr: 'QR labels', qrShort: 'QR', account: 'Account settings', more: 'More' },
     mainNav: 'Main navigation',
     role: 'Supervisor',
     daily: {

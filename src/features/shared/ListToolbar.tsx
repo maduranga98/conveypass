@@ -36,8 +36,8 @@ export function ListToolbar({
   end,
 }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SearchField label={searchLabel} placeholder={searchPlaceholder} value={search} onChange={(e) => onSearch(e.target.value)} className="basis-full sm:basis-auto" />
+    <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+      <SearchField label={searchLabel} placeholder={searchPlaceholder} value={search} onChange={(e) => onSearch(e.target.value)} className="col-span-2 sm:basis-auto" />
       {contractors && onContractor && (
         <FilterSelect label={strings.admin.createUser.contractor} value={contractorId} onChange={(e) => onContractor(e.target.value)} className="max-w-48">
           <option value="">{strings.list.allContractors}</option>
@@ -57,7 +57,7 @@ export function ListToolbar({
         ))}
       </FilterSelect>
       {filters}
-      {end && <div className="ml-auto text-sm text-slate-500">{end}</div>}
+      {end && <div className="col-span-2 ml-auto text-sm text-slate-500">{end}</div>}
     </div>
   )
 }

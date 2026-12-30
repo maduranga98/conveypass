@@ -29,6 +29,7 @@ import { useBlocked } from '@/features/penalties/feed'
 import { BlockedBadge } from '@/features/penalties/PenaltyBadges'
 import { useSession } from '@/features/auth/useAuth'
 import { matchesSearch, usePaged } from '@/features/shared/list'
+import { PageActions } from '@/features/shared/PageActions'
 import { ListToolbar } from '@/features/shared/ListToolbar'
 import { CapNotice, ClearFilters, ShowMore } from '@/features/shared/ListStates'
 import { useContractorList, useDriverAccounts, useDrivers, useVehicles } from '@/features/shared/queries'
@@ -40,6 +41,8 @@ import { DriverFormModal } from './DriverForm'
 import { DriverImportModal } from './DriverImportModal'
 
 const t = strings.drivers
+/** A phone card shows this many plates, then a count. */
+const PHONE_PLATES = 4
 
 export default function DriversPage({ scope }: { scope: Scope }) {
   const queryClient = useQueryClient()
@@ -150,11 +153,16 @@ export default function DriversPage({ scope }: { scope: Scope }) {
           <span className="text-slate-600">{t.noVehicles}</span>
         ) : (
           <ul className="flex flex-wrap justify-end gap-1 md:justify-start">
-            {list.map((v) => (
-              <li key={v.id}>
+            {list.map((v, i) => (
+              <li key={v.id} className={i >= PHONE_PLATES ? 'max-md:hidden' : undefined}>
                 <Badge tone={v.status === 'active' ? 'accent' : 'neutral'}>{v.plateNo}</Badge>
               </li>
             ))}
+            {list.length > PHONE_PLATES && (
+              <li className="md:hidden">
+                <Badge>+{list.length - PHONE_PLATES}</Badge>
+              </li>
+            )}
           </ul>
         )
       },
@@ -227,7 +235,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        <div className="flex flex-wrap gap-2">
+        <PageActions>
           <ExportExpiredButton
             build={() => expiredDriverRows(items, (id) => contractorNames.get(id) ?? '', qualificationTypes, today)}
             columns={DRIVER_EXPORT_COLUMNS}
@@ -244,7 +252,7 @@ export default function DriversPage({ scope }: { scope: Scope }) {
           <Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setFormFor('new')}>
             {t.add}
           </Button>
-        </div>
+        </PageActions>
       </div>
 
       {loading ? (

@@ -1,5 +1,6 @@
-import { CalendarCheck, ClipboardCheck, ClipboardPen, Footprints, Home, LogOut, QrCode, ShieldAlert, Truck, UserRound, UserRoundPlus, Users } from 'lucide-react'
-import { Link, NavLink, Outlet, useMatch } from 'react-router-dom'
+import { CalendarCheck, ClipboardCheck, ClipboardPen, Footprints, Home, LogOut, Menu, QrCode, ShieldAlert, Truck, UserRound, UserRoundPlus, Users } from 'lucide-react'
+import { useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router-dom'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/cn'
 import { strings } from '@/lib/strings'
@@ -9,6 +10,7 @@ import { Bell } from '@/features/notifications/Bell'
 import { PushOptInCard } from '@/features/notifications/PushOptInCard'
 import { useAwaitingReview } from '@/features/penalties/feed'
 import { useContractorList } from '@/features/shared/queries'
+import { Modal } from '@/components/ui/Modal'
 import { NotificationBanner } from '@/components/ui/NotificationBanner'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 
@@ -26,6 +28,19 @@ const nav = [
   { to: '/supervisor/drivers', label: t.nav.drivers, short: t.nav.drivers, icon: Users, end: false },
   { to: '/supervisor/qr', label: t.nav.qr, short: t.nav.qrShort, icon: QrCode, end: false },
 ] as const
+
+/** Phones show the daily jobs as tabs; everything else is one tap away under More, so the bar stays a single row. */
+const TAB_COUNT = 4
+const tabs = nav.slice(0, TAB_COUNT)
+const more = nav.slice(TAB_COUNT)
+
+const tabClass = (active: boolean) =>
+  cn(
+    'relative flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    active ? 'text-ink before:absolute before:inset-x-4 before:top-0 before:h-1 before:rounded-b-full before:bg-accent' : 'text-slate-600 hover:text-ink',
+  )
+
+const sheetItem = 'rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
 
 const darkFocus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-solid'
 
@@ -53,6 +68,11 @@ export default function SupervisorLayout() {
   const reviewing = useMatch('/supervisor/approvals/:passId') !== null
   // One bell on the page (its panel and listeners are not meant to exist twice): sidebar on desktop, top bar below.
   const desktop = useMediaQuery('(min-width: 1024px)')
+  const { pathname } = useLocation()
+  const inMore = more.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = () => setMenuOpen(false)
+  const penaltyBadge = reviews.waiting.length
 
   return (
     <div className="min-h-dvh bg-slate-50">
@@ -116,22 +136,10 @@ export default function SupervisorLayout() {
             <p className="truncate text-xs text-slate-300">{profile.name}</p>
           </div>
           {!desktop && <Bell tone="dark" />}
-          <Link to="/settings" aria-label={t.nav.account} title={t.nav.account} className={cn('inline-flex size-11 items-center justify-center rounded-lg hover:bg-brand-hover', darkFocus)}>
-            <UserRound aria-hidden className="size-5" />
-          </Link>
-          <button
-            type="button"
-            aria-label={strings.common.signOut}
-            title={strings.common.signOut}
-            onClick={() => void signOut()}
-            className={cn('inline-flex size-11 items-center justify-center rounded-lg hover:bg-brand-hover', darkFocus)}
-          >
-            <LogOut aria-hidden className="size-5" />
-          </button>
         </div>
       </header>
 
-      <div className={cn('lg:pl-64', reviewing ? 'pb-0' : 'pb-20 lg:pb-0', 'print:p-0')}>
+      <div className={cn('lg:pl-64', reviewing ? 'pb-0' : 'pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0', 'print:p-0')}>
         <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
           {/* Not while reviewing: the pass itself has to be the first thing on screen. */}
           {!reviewing && <div className="pb-4 empty:hidden print:hidden"><PushOptInCard /></div>}
@@ -146,23 +154,47 @@ export default function SupervisorLayout() {
       {/* Phone and tablet bottom tabs */}
       {!reviewing && (
         <nav aria-label={t.mainNav} className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
-          <ul className="mx-auto grid max-w-3xl grid-cols-6">
-            {nav.map(({ to, short, icon: Icon, end }) => (
+          <ul className="mx-auto grid max-w-3xl grid-cols-5">
+            {tabs.map(({ to, short, icon: Icon, end }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} className={({ isActive }) => tabClass(isActive)}>
+                  <span className="relative">
+                    <Icon aria-hidden className="size-5" />
+                    {to === '/supervisor/approvals' && <PendingBadge count={count} className="absolute -right-3.5 -top-2" />}
+                  </span>
+                  {short}
+                </NavLink>
+              </li>
+            ))}
+            <li>
+              <button type="button" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className={tabClass(inMore)}>
+                <span className="relative">
+                  <Menu aria-hidden className="size-5" />
+                  <PendingBadge count={penaltyBadge} label={strings.penalties.verify.badge(penaltyBadge)} className="absolute -right-3.5 -top-2" />
+                </span>
+                {t.nav.more}
+              </button>
+            </li>
+          </ul>
+        </nav>
+      )}
+
+      <Modal open={menuOpen && !desktop} onClose={closeMenu} title={t.nav.more} variant="sheet">
+        <nav aria-label={t.nav.more}>
+          <ul className="grid grid-cols-3 gap-2">
+            {more.map(({ to, short, icon: Icon, end }) => (
               <li key={to}>
                 <NavLink
                   to={to}
                   end={end}
+                  onClick={closeMenu}
                   className={({ isActive }) =>
-                    cn(
-                      'relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
-                      isActive ? 'text-ink before:absolute before:inset-x-4 before:top-0 before:h-1 before:rounded-b-full before:bg-accent' : 'text-slate-600 hover:text-ink',
-                    )
+                    cn('flex h-20 flex-col items-center justify-center gap-2 text-center text-xs font-semibold', sheetItem, isActive ? 'bg-accent-soft text-ink' : 'bg-slate-50 text-slate-700')
                   }
                 >
                   <span className="relative">
-                    <Icon aria-hidden className="size-5" />
-                    {to === '/supervisor/approvals' && <PendingBadge count={count} className="absolute -right-3.5 -top-2" />}
-                    {to === '/supervisor/penalties' && <PendingBadge count={reviews.waiting.length} label={strings.penalties.verify.badge(reviews.waiting.length)} className="absolute -right-3.5 -top-2" />}
+                    <Icon aria-hidden className="size-6" />
+                    {to === '/supervisor/penalties' && <PendingBadge count={penaltyBadge} label={strings.penalties.verify.badge(penaltyBadge)} className="absolute -right-3.5 -top-2" />}
                   </span>
                   {short}
                 </NavLink>
@@ -170,7 +202,17 @@ export default function SupervisorLayout() {
             ))}
           </ul>
         </nav>
-      )}
+        <div className="mt-4 border-t border-slate-100 pt-2">
+          <Link to="/settings" onClick={closeMenu} className={cn('flex h-12 items-center gap-3 px-2 text-sm font-semibold text-ink hover:bg-slate-50', sheetItem)}>
+            <UserRound aria-hidden className="size-5" />
+            <span className="min-w-0 flex-1 truncate">{t.nav.account}</span>
+          </Link>
+          <button type="button" onClick={() => void signOut()} className={cn('flex h-12 w-full items-center gap-3 px-2 text-sm font-semibold text-ink hover:bg-slate-50', sheetItem)}>
+            <LogOut aria-hidden className="size-5" />
+            {strings.common.signOut}
+          </button>
+        </div>
+      </Modal>
     </div>
   )
 }
